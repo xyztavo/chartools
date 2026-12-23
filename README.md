@@ -73,9 +73,24 @@ In the **MP3 / YouTube → 4K draft** panel of the library you can drag an `.mp3
 
 Pasting a link (`youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…` or the 11-character ID) triggers the same pipeline:
 
-1. `POST /api/youtube` on the Worker resolves the video via InnerTube by trying clients in order: **Android VR 1.60.19** (which returns audio URLs that actually download), **iOS**, visionOS, TV embedded, Web embedded, MWEB and WEB — with a fresh `visitorData` and automatic fallback when YouTube asks "Sign in to confirm you're not a bot". Each candidate stream is **tested with a Range `bytes=0-`** before being chosen (URLs that answer 403, such as those from Android VR 1.65, are discarded). The response carries title, channel, duration, `thumbnailProxyUrl` and a same-origin `proxyUrl`; the Worker only proxies URLs on `*.googlevideo.com`.
-2. The browser downloads the thumbnail (`GET /api/youtube/thumbnail?id=…`, which tries `maxresdefault` → `sddefault` → `hqdefault` and only accepts images from `i.ytimg.com`) and the audio through the proxy (`GET /api/youtube/audio?u=…`, with Range), decodes it to 44.1 kHz stereo PCM and converts it to **OGG Vorbis** with the vendored `wasm-media-encoders` — the result enters the same MP3 flow as an `.ogg` file, so exported packages carry audio that Quaver, osu! and FNF can play, and the thumbnail becomes the background of the 5 drafts.
-3. The video's audio stays in the browser; only metadata, the stream and the thumbnail pass through the Worker. Because YouTube limits datacenter IPs, some videos (especially label clips) may still answer "Sign in to confirm you're not a bot" across every client — in that case try another video or upload the MP3.
+1. **Browser-side yt-dlp downloader (primary).** The page embeds the `yt-downloader` app
+   (`https://xyztavo.github.io/yt-downloader/?embed=1`) in a hidden iframe and hands it the link over `postMessage`.
+   The downloader runs yt-dlp on Pyodide and ffmpeg.wasm in the browser and transfers back the MP3 bytes, the
+   title/artist and the video thumbnail; no file has to be downloaded by hand. For YouTube's "Sign in to confirm
+   you're not a bot" check there is an optional **cookies.txt** file input under the YouTube row (Netscape format,
+   exported while logged in): it stays in memory, is sent only to the downloader iframe and is used for the
+   authenticated requests. The iframe is removed when the job ends (or canceled).
+2. **Fallback — built-in Worker API.** Only if the downloader page cannot be loaded at all, the old path runs:
+   `POST /api/youtube` resolves the video via InnerTube (Android VR, iOS, visionOS, TV embedded, Web embedded, MWEB,
+   WEB, with a Range probe before choosing a stream), the browser fetches the thumbnail (`/api/youtube/thumbnail`) and
+   the audio (`/api/youtube/audio`, Range), and the Worker only proxies `*.googlevideo.com`.
+3. **Same draft pipeline.** The returned audio (MP3 or M4A) is decoded to 44.1 kHz stereo PCM and converted to **OGG
+   Vorbis** with the vendored `wasm-media-encoders`, entering the MP3 flow as an `.ogg` file, so exported packages
+   carry audio that Quaver, osu! and FNF can play; the thumbnail becomes the background of the 5 drafts.
+
+Everything stays in the browser; only metadata, the media stream and the thumbnail pass through the proxies used for
+CORS. Datacenter IPs can still be flagged by YouTube — with the embedded downloader, load a valid `cookies.txt` (or
+switch the downloader's Proxy URL to a residential proxy) when that happens.
 
 The `POST /api/chart` endpoint accepts `density` (one draft) or `densities` (a list, up to 8; by default the site requests all 5). It accepts `POST` only, a JSON body up to 512 KB, and at most 8000 onsets. Validation errors come back as JSON `{ "error": "..." }` with status 400/405/413/422.
 

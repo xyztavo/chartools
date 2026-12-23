@@ -7,6 +7,6 @@
   "scripts": {
     "dev": "node dev-server.mjs",
     "test": "node --test tests/",
-    "check": "node --check js/osu.js && node --check js/quaver.js && node --check js/fnf.js && node --check js/convert.js && node --check js/archive.js && node --check js/audio-analysis.js && node --check js/mp3.js && node --check shared/chart-gen.mjs && node --check shared/chart-api.mjs && node --check cloudflare/worker.mjs && node --check js/app.js && node --check js/demo.js"
+    "check": "node --check js/osu.js && node --check js/quaver.js && node --check js/fnf.js && node --check js/convert.js && node --check js/archive.js && node --check js/audio-analysis.js && node --check js/mp3.js && node --check js/ytdlp-bridge.js && node --check shared/chart-gen.mjs && node --check shared/chart-api.mjs && node --check cloudflare/worker.mjs && node --check js/app.js && node --check js/demo.js"
   }
 }

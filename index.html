@@ -54,6 +54,11 @@
           <input id="ytUrl" type="url" inputmode="url" placeholder="Paste a YouTube link…" autocomplete="off" spellcheck="false" aria-label="YouTube link">
           <button class="mp3-regen" id="ytBtn" type="button">Use link</button>
         </div>
+        <div class="yt-cookies">
+          <label for="ytCookies">YouTube cookies.txt (optional, for bot check)</label>
+          <input id="ytCookies" type="file" accept=".txt,text/plain">
+          <span id="ytCookiesStatus" class="yt-cookies-status" aria-live="polite"></span>
+        </div>
         <div class="mp3-or"><span>or upload a file</span></div>
         <div class="mp3-drop" id="mp3Drop" role="button" tabindex="0" aria-label="Upload an MP3 to generate a chart draft">
           <span class="mp3-drop-icon" aria-hidden="true">♪</span>

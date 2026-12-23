@@ -45,6 +45,7 @@ import {
   decodeAudioForEncoding,
   encodeOggFromChannels
 } from './mp3.js';
+import { fetchYouTubeViaDownloader } from './ytdlp-bridge.js';
 
 // ============================================================
 // Constants & state
@@ -81,6 +82,7 @@ const state = {
   assetPool: new Map(), // lowercased basename -> { name, bytes, size, kind }
   mp3Session: null, // { analysis, title, audioName, groupId } while a decoded MP3 is cached
   mp3Busy: false,
+  ytCookiesText: '', // YouTube cookies.txt text for the embedded downloader, memory only
   target: 'quaver',
   quaverKeys: 4,
   fnfDefaults: loadFnfDefaults(),
@@ -107,6 +109,8 @@ const els = {
   mp3Box: $('mp3Box'),
   ytUrl: $('ytUrl'),
   ytBtn: $('ytBtn'),
+  ytCookies: $('ytCookies'),
+  ytCookiesStatus: $('ytCookiesStatus'),
   mp3Drop: $('mp3Drop'),
   mp3Input: $('mp3Input'),
   mp3Density: $('mp3Density'),
@@ -856,6 +860,7 @@ function syncMp3Controls() {
   els.mp3Density.disabled = state.mp3Busy;
   els.ytUrl.disabled = state.mp3Busy;
   els.ytBtn.disabled = state.mp3Busy;
+  els.ytCookies.disabled = state.mp3Busy;
 }
 
 function resetMp3Panel() {
@@ -1064,9 +1069,14 @@ async function regenerateMp3Draft() {
 }
 
 /**
- * YouTube link -> Worker resolves the audio stream -> local download, decode,
- * OGG encode (so Quaver/osu!/FNF all get a compatible audio file) and then the
- * same draft pipeline as a local MP3.
+ * YouTube link -> audio bytes -> decode -> OGG encode (so Quaver/osu!/FNF all
+ * get a compatible audio file) -> same draft pipeline as a local MP3.
+ *
+ * Preferred source: the browser-side yt-dlp downloader (yt-downloader) embedded
+ * in a hidden iframe. It receives the link, runs yt-dlp on Pyodide in the
+ * user's browser and transfers the MP3 bytes (plus title/artist and cover art)
+ * back here, so nothing has to be downloaded by hand. If that page cannot be
+ * loaded at all, the built-in Worker YouTube API is tried as a fallback.
  */
 async function handleYouTubeUrl(rawUrl) {
   const url = String(rawUrl ?? '').trim();
@@ -1082,39 +1092,61 @@ async function handleYouTubeUrl(rawUrl) {
   state.mp3Busy = true;
   syncMp3Controls();
   setMp3Status('', '');
-  setMp3Progress(0.01, 'Querying YouTube…');
+  setMp3Progress(0.01, 'Resolving YouTube…');
 
   try {
-    const info = await resolveYouTube(url);
-    // Thumbnail -> draft background (optional: a failure never blocks audio).
+    let audioBytes;
+    let title;
+    let artist;
     let cover = null;
+
     try {
-      const thumbUrl = info.thumbnailProxyUrl || `/api/youtube/thumbnail?id=${encodeURIComponent(info.videoId || '')}`;
-      const thumbBytes = await fetchImageBytes(thumbUrl);
-      const thumbType = sniffImageType(thumbBytes);
-      if (thumbType) cover = { bytes: thumbBytes, ext: thumbType.ext, mime: thumbType.mime };
-    } catch (err) {
-      console.warn('[Chartools] YouTube thumbnail unavailable:', err);
+      const yt = await fetchYouTubeViaDownloader(url, {
+        cookies: state.ytCookiesText || undefined,
+        onProgress: (fraction, label) => {
+          if (fraction !== null) setMp3Progress(fraction, label);
+        }
+      });
+      audioBytes = yt.audio;
+      title = yt.title;
+      artist = yt.artist;
+      cover = yt.cover;
+    } catch (bridgeErr) {
+      if (!(bridgeErr && bridgeErr.bridgeUnavailable)) throw bridgeErr;
+
+      console.warn('[Chartools] yt-downloader embed unavailable, using the built-in YouTube API:', bridgeErr);
+      const info = await resolveYouTube(url);
+      // Thumbnail -> draft background (optional: a failure never blocks audio).
+      try {
+        const thumbUrl = info.thumbnailProxyUrl || `/api/youtube/thumbnail?id=${encodeURIComponent(info.videoId || '')}`;
+        const thumbBytes = await fetchImageBytes(thumbUrl);
+        const thumbType = sniffImageType(thumbBytes);
+        if (thumbType) cover = { bytes: thumbBytes, ext: thumbType.ext, mime: thumbType.mime };
+      } catch (err) {
+        console.warn('[Chartools] YouTube thumbnail unavailable:', err);
+      }
+      setMp3Progress(0.08, 'Downloading audio from YouTube…');
+      audioBytes = await fetchAudioBytes(info.audio.proxyUrl, fraction => {
+        setMp3Progress(0.08 + fraction * 0.28, 'Downloading audio from YouTube…');
+      });
+      title = info.title;
+      artist = info.author || 'Unknown';
     }
-    setMp3Progress(0.08, 'Downloading audio from YouTube…');
-    const m4a = await fetchAudioBytes(info.audio.proxyUrl, fraction => {
-      setMp3Progress(0.08 + fraction * 0.28, 'Downloading audio from YouTube…');
-    });
 
     setMp3Progress(0.38, 'Decoding audio…');
-    const decoded = await decodeAudioForEncoding(m4a);
+    const decoded = await decodeAudioForEncoding(audioBytes);
 
     setMp3Progress(0.44, 'Converting to OGG…');
     const ogg = await encodeOggFromChannels(decoded.left, decoded.right, decoded.sampleRate, fraction => {
       setMp3Progress(0.44 + fraction * 0.36, 'Converting to OGG…');
     });
 
-    const fileName = `${safeFileName(info.title || 'youtube-audio', 'youtube-audio')}.ogg`;
+    const fileName = `${safeFileName(title || 'youtube-audio', 'youtube-audio')}.ogg`;
     const oggFile = new File([ogg], fileName, { type: 'audio/ogg' });
     state.mp3Busy = false;
     await handleMp3File(oggFile, {
-      title: info.title,
-      artist: info.author || 'Unknown',
+      title,
+      artist: artist || 'Unknown',
       sourceLabel: 'YouTube',
       creator: 'Chartools YouTube',
       cover,
@@ -2254,6 +2286,32 @@ function bindEvents() {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     handleYouTubeUrl(els.ytUrl.value);
+  });
+  // Optional cookies.txt for the embedded yt-dlp downloader (bot checks).
+  // Stays in memory only; it is forwarded to the downloader iframe and never saved.
+  els.ytCookies.addEventListener('change', async () => {
+    const file = els.ytCookies.files && els.ytCookies.files[0];
+    if (!file) {
+      state.ytCookiesText = '';
+      els.ytCookiesStatus.textContent = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      els.ytCookies.value = '';
+      state.ytCookiesText = '';
+      els.ytCookiesStatus.textContent = '';
+      toast('Cookies file is too large (max 2 MB).', 'error', 4500);
+      return;
+    }
+    try {
+      state.ytCookiesText = await file.text();
+      els.ytCookiesStatus.textContent = `${file.name} loaded (${(file.size / 1024).toFixed(1)} KB)`;
+    } catch {
+      els.ytCookies.value = '';
+      state.ytCookiesText = '';
+      els.ytCookiesStatus.textContent = '';
+      toast('Could not read that cookies file.', 'error', 4500);
+    }
   });
   ['dragenter', 'dragover'].forEach(type => {
     els.mp3Drop.addEventListener(type, e => {
