@@ -9,10 +9,10 @@
 // stays tap-only, so LNs never pile on top of the rhythmic patterns.
 //
 // Targets (notes per beat, so NPS follows the song's BPM):
-//   Beginner 1.20 · Easy 1.80 · Normal 2.65 · Dense 3.45 · Insane 4.20
-// Insane is a full 16th stream where the music is energetic, with chords on
-// kicks: at ~200 BPM that is ~14 notes/s (~900 notes in 1:04), at ~185 BPM
-// ~13 notes/s (~1200 notes in 1:30).
+//   Beginner 1.15 (with kick doubles) · Easy 1.15 · Normal 1.45 · Dense 2.15 · Insane 3.05
+// Normal now sits around 4 notes/s at 160 BPM (quarter anchors + two 8th
+// offbeats per bar); Insane keeps 16th pickups without becoming a full stream
+// on every beat (~9-10 notes/s at 160 BPM).
 // ============================================================
 
 export class ChartGenerationError extends Error {
@@ -29,12 +29,13 @@ export const DRAFT_PROFILES = Object.freeze({
   beginner: Object.freeze({
     label: 'Beginner',
     tier: 0,
-    targetNotesPerBeat: 1.20,
+    targetNotesPerBeat: 1.15,
     snapEvery: 4,                  // only quarter-note positions
     threshold: 0.44,
     highOnlyThreshold: Infinity,   // hi-hat-only hits are ignored
     activeEnergy: 0.33,
-    eighths: [2],                  // one light offbeat per bar
+    quarterBeats: [0, 2],          // half-note anchors on beats 1 and 3
+    eighths: [],                   // no offbeats yet
     eighthEnergy: 0.55,
     sixteenths: [],
     sixteenthEnergy: Infinity,
@@ -49,13 +50,14 @@ export const DRAFT_PROFILES = Object.freeze({
   easy: Object.freeze({
     label: 'Easy',
     tier: 1,
-    targetNotesPerBeat: 1.80,
-    snapEvery: 2,                  // quarter + 8th positions
+    targetNotesPerBeat: 1.15,
+    snapEvery: 4,                  // quarter + the profile's 8th offbeats
     threshold: 0.38,
     highOnlyThreshold: Infinity,
-    activeEnergy: 0.32,
-    eighths: [1, 2, 3],            // 8th backbone on beats 2-4
-    eighthEnergy: 0.40,
+    activeEnergy: 0.33,
+    quarterBeats: [0, 1, 2, 3],
+    eighths: [3],                  // one 8th offbeat at the end of the bar
+    eighthEnergy: 0.50,
     sixteenths: [],
     sixteenthEnergy: Infinity,
     kickChordMin: 0.55,
@@ -69,63 +71,67 @@ export const DRAFT_PROFILES = Object.freeze({
   normal: Object.freeze({
     label: 'Normal',
     tier: 2,
-    targetNotesPerBeat: 2.65,
-    snapEvery: 1,                  // full 16th grid
-    threshold: 0.26,
-    highOnlyThreshold: 0.75,
+    targetNotesPerBeat: 1.45,
+    snapEvery: 4,                  // quarter anchors + two 8th offbeats per bar
+    threshold: 0.38,
+    highOnlyThreshold: Infinity,
     activeEnergy: 0.33,
-    eighths: [1, 2, 3],
-    eighthEnergy: 0.40,
-    sixteenths: [7, 15],           // two 16th pickups per bar
-    sixteenthEnergy: 0.68,
-    kickChordMin: 0.48,
-    kickGrooveEnergy: 0.17,
-    kickGrooveBeats: [0],          // only the downbeat is inferred in a kick groove
+    quarterBeats: [0, 1, 2, 3],
+    eighths: [1, 3],               // sparse 8th backbone (no 16th flood)
+    eighthEnergy: 0.42,
+    sixteenths: [],
+    sixteenthEnergy: Infinity,
+    kickChordMin: 0.68,            // only strong kicks become doubles
+    kickGrooveEnergy: Infinity,
+    kickGrooveBeats: [],
     maxStairRun: 3,
+    stairLimits: [2, 3],
     vocalHoldGap: 4,
-    triple: { minStrength: 0.78, minKick: 0.60, minGroove: 0.24, beats: [0] }
+    triple: { minStrength: 0.80, minKick: 0.65, minGroove: 0.24, beats: [0] }
   }),
   hard: Object.freeze({
     label: 'Dense',
     tier: 3,
-    targetNotesPerBeat: 3.45,
-    snapEvery: 1,
-    threshold: 0.17,
-    highOnlyThreshold: 0.55,
-    activeEnergy: 0.30,
-    eighths: [0, 1, 2, 3],
-    eighthEnergy: 0.38,
-    sixteenths: [5, 7, 13, 15],     // 16th bursts on beats 2 and 4
-    sixteenthEnergy: 0.55,
-    kickChordMin: 0.42,
-    kickGrooveEnergy: 0.15,
-    kickGrooveBeats: [0, 2],       // heavy beats are inferred in a kick groove
+    targetNotesPerBeat: 2.15,
+    snapEvery: 4,
+    threshold: 0.38,
+    highOnlyThreshold: Infinity,
+    activeEnergy: 0.33,
+    quarterBeats: [0, 1, 2, 3],
+    eighths: [0, 1, 2, 3],         // continuous 8th offbeats
+    eighthEnergy: 0.40,
+    sixteenths: [],                // 16th bursts reserved for Insane
+    sixteenthEnergy: Infinity,
+    kickChordMin: 0.55,
+    kickGrooveEnergy: 0.20,
+    kickGrooveBeats: [0, 2],
     maxStairRun: 4,
     stairLimits: [2, 3, 2, 4, 3, 2, 4],
     vocalHoldGap: 4,
-    triple: { minStrength: 0.68, minKick: 0.50, minGroove: 0.20, beats: [0, 2] },
+    triple: { minStrength: 0.78, minKick: 0.55, minGroove: 0.24, beats: [0, 2] },
     accentDouble: { minStrength: 0.86, minSnare: 0.62, beats: [2] }
   }),
   expert: Object.freeze({
     label: 'Insane',
     tier: 4,
-    targetNotesPerBeat: 4.20,
-    snapEvery: 1,
-    threshold: 0.12,
-    highOnlyThreshold: 0.42,
-    activeEnergy: 0.26,
+    targetNotesPerBeat: 3.05,
+    snapEvery: 4,
+    threshold: 0.22,
+    highOnlyThreshold: 0.45,
+    activeEnergy: 0.30,
+    quarterBeats: [0, 1, 2, 3],
     eighths: [0, 1, 2, 3],
-    eighthEnergy: 0.30,
-    sixteenths: [1, 3, 5, 7, 9, 11, 13, 15], // full 16th streams
-    sixteenthEnergy: 0.28,
-    kickChordMin: 0.36,
-    kickGrooveEnergy: 0.15,
+    eighthEnergy: 0.34,
+    sixteenths: [3, 11],           // two 16th pickups per bar (not a continuous stream)
+    sixteenthEnergy: 0.42,
+    kickChordMin: 0.50,
+    kickGrooveEnergy: 0.16,
     kickGrooveBeats: [0, 1, 2, 3], // every beat is a kick chord in a kick groove
     maxStairRun: 4,
     stairLimits: [2, 3, 2, 4, 3, 2, 4],
     vocalHoldGap: 4,
-    triple: { minStrength: 0.58, minKick: 0.42, minGroove: 0.20, beats: [0, 2] },
-    accentDouble: { minStrength: 0.72, minSnare: 0.50, beats: [0, 2] }
+    triple: { minStrength: 0.78, minKick: 0.58, minGroove: 0.22, beats: [0, 2] },
+    accentDouble: { minStrength: 0.80, minSnare: 0.55, beats: [0, 2] }
   })
 });
 
@@ -564,7 +570,7 @@ export function generateChartFromFeatures(payload) {
     let patternEvent = false;
     if (energy >= profile.activeEnergy) {
       if (pos === 0) {
-        patternEvent = true; // quarter-note anchors
+        if ((profile.quarterBeats || [0, 1, 2, 3]).includes(beatInBar)) patternEvent = true; // quarter-note anchors
       } else if (pos === 2) {
         if (profile.eighths.includes(beatInBar) && energy >= profile.eighthEnergy) patternEvent = true;
       } else if (profile.sixteenths.includes(slotInBar) && energy >= profile.sixteenthEnergy) {
@@ -741,7 +747,7 @@ export function generateChartFromFeatures(payload) {
       fallback,
       targetNotesPerBeat: profile.targetNotesPerBeat,
       notesPerSecond,
-      generator: 'chartools-rulebased-v4'
+      generator: 'chartools-rulebased-v5'
     }
   };
 }

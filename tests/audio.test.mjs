@@ -353,9 +353,12 @@ test('generateChartsFromFeatures builds the full five-difficulty set in one call
   assert.ok(expert.meta.chordCount > easy.meta.chordCount, 'Insane has more chords than Easy');
   assert.ok(expert.meta.noteCount > hard.meta.noteCount);
   assert.equal(expert.meta.fallback, false);
-  // Expert's 16th-heavy chart must actually use 16th positions.
-  const expertStarts = new Set(expert.chart.notes.map(n => n.start));
-  assert.ok(expertStarts.size > beats * 2.5, 'Insane should use more than 8th-note positions');
+  // Expert's chart must actually use 16th-note positions (odd 16th slots).
+  const expertSixteenths = expert.chart.notes.filter(n => {
+    const slot = Math.round((n.start - payload.offsetMs) / (60000 / payload.bpm / 4));
+    return ((slot % 4) + 4) % 4 % 2 === 1;
+  });
+  assert.ok(expertSixteenths.length > 0, 'Insane should use 16th-note positions');
 
   // Duplicate densities are ignored, invalid ones rejected; single-density payloads still work.
   assert.equal(generateChartsFromFeatures({ ...payload, densities: ['easy', 'easy'] }).charts.length, 1);
