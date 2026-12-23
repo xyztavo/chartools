@@ -203,8 +203,8 @@ test('generateChartFromFeatures builds deterministic 4K drafts with density prof
   assert.ok(results.easy.meta.noteCount < results.normal.meta.noteCount, 'easy < normal');
   assert.ok(results.normal.meta.noteCount <= results.hard.meta.noteCount, 'normal <= hard');
   assert.ok(results.easy.meta.kickDoubles > 0, 'easy already turns kicks into doubles');
-  assert.ok(results.normal.meta.kickDoubles >= results.easy.meta.kickDoubles, 'normal keeps every kick doubled');
-  assert.ok(results.hard.meta.kickDoubles >= results.normal.meta.kickDoubles, 'hard has at least as many doubles');
+  assert.ok(results.normal.meta.chordCount >= results.easy.meta.chordCount, 'normal has at least as many chord hits');
+  assert.ok(results.hard.meta.chordCount >= results.normal.meta.chordCount, 'hard has at least as many chord hits');
   assert.ok(results.hard.meta.kickTriples >= results.normal.meta.kickTriples, 'hard has at least as many triples');
   assert.ok(results.easy.meta.kickTriples === 0 && results.normal.meta.kickTriples > 0, 'triples start at Normal');
   assert.equal(results.easy.meta.fallback, false);
@@ -313,9 +313,12 @@ test('generateChartsFromFeatures builds the full five-difficulty set in one call
     const perBeat = meta.noteCount / beats;
     assert.ok(perBeat >= profile.targetNotesPerBeat * 0.7 && perBeat <= profile.targetNotesPerBeat * 1.15,
       `${meta.densityLabel}: ${perBeat.toFixed(2)} notes/beat vs target ${profile.targetNotesPerBeat}`);
-    // Every kick selected becomes a double at minimum.
+    // Every kick selected becomes a double at minimum (or a triple on a heavy
+    // beat), and grooves add kick chords that were missing from the onsets.
     assert.ok(meta.kickDoubles > 0, `${meta.densityLabel}: kicks should become doubles`);
-    assert.ok(meta.kickTriples < meta.kickDoubles, 'triples stay occasional');
+    assert.ok(meta.kickTriples <= 24, 'triples stay occasional (one per heavy beat, at most two beats per bar)');
+    assert.ok(meta.kickDoubles + meta.kickTriples >= 24, 'kicks should be chord hits');
+    assert.equal(meta.chordCount, chart.notes.length - new Set(chart.notes.map(n => n.start)).size);
     // Lanes never collapse onto a single key or a single hand.
     assert.ok(meta.laneCounts.every(count => count > meta.noteCount * 0.12), `${meta.densityLabel}: lane balance ${meta.laneCounts}`);
   }
@@ -367,9 +370,11 @@ test('kicks become doubles; triples only appear on strong kicks on heavy beats',
     const density = DRAFT_DENSITIES[i];
     const profile = DRAFT_PROFILES[density];
     const { chart, meta } = set.charts[i];
-    assert.equal(meta.kickDoubles, 24, `${density}: every detected kick becomes a double`);
-    assert.equal(chart.mp3.kickDoubles, 24);
-    assert.equal(meta.kickTriples, chart.mp3.kickTriples);
+    assert.equal(chart.mp3.kickDoubles, meta.kickDoubles);
+    assert.equal(chart.mp3.kickTriples, meta.kickTriples);
+    // Every detected kick has at least a double (chord hits on kick beats).
+    assert.ok(meta.kickDoubles + meta.kickTriples >= kickStarts.size, `${density}: kicks must be chord hits`);
+    assert.ok(meta.kickDoubles > 0, `${density}: kick doubles should exist`);
 
     const groups = new Map();
     for (const note of chart.notes) {
@@ -386,7 +391,8 @@ test('kicks become doubles; triples only appear on strong kicks on heavy beats',
     }
     // Triples: only where the profile allows, on its heavy beats, strong kick.
     let triples = 0;
-    const tripleBars = new Set();
+    const tripleBars = new Map();
+    const maxTriplesPerBar = profile.tier >= 4 ? 2 : 1;
     for (const [start, lanes] of groups) {
       if (lanes.length !== 3) continue;
       triples++;
@@ -397,8 +403,9 @@ test('kicks become doubles; triples only appear on strong kicks on heavy beats',
       const bar = Math.floor(slot / 16);
       assert.ok(profile.triple.beats.includes(beatInBar), `${density}: triple on beat ${beatInBar} is not a heavy beat`);
       assert.ok(kickStrengthAtBar(bar) >= profile.triple.minStrength, `${density}: triple on a kick below the strength cut-off`);
-      assert.ok(!tripleBars.has(bar), 'at most one triple per bar');
-      tripleBars.add(bar);
+      const count = (tripleBars.get(bar) || 0) + 1;
+      assert.ok(count <= maxTriplesPerBar, `${density}: at most ${maxTriplesPerBar} triple(s) per bar`);
+      tripleBars.set(bar, count);
     }
     assert.equal(triples, meta.kickTriples, `${density}: triple count matches metadata`);
   }
@@ -408,8 +415,46 @@ test('kicks become doubles; triples only appear on strong kicks on heavy beats',
   assert.ok(set.charts[2].meta.kickTriples > 0, 'Normal adds triples on its strongest downbeat kicks');
   assert.ok(set.charts[3].meta.kickTriples >= set.charts[2].meta.kickTriples);
   assert.ok(set.charts[4].meta.kickTriples >= set.charts[2].meta.kickTriples);
-  assert.ok(set.charts[4].meta.kickTriples <= 12, 'at most one triple per bar even at Insano');
-  assert.ok(set.charts[4].meta.kickTriples < 24, 'triples never replace every kick double');
+  assert.ok(set.charts[4].meta.kickTriples <= 24, 'at most two triples per bar at Insano (one per heavy beat)');
+  assert.ok(set.charts[4].meta.kickDoubles > 0, 'Insano still keeps doubles between the triples');
+});
+
+test('stair runs stay short (max 4) and break with jumps and jacks like reference charts', () => {
+  const bpm = 120;
+  const beat = 500;
+  const step = beat / 4;
+  const offsetMs = 100;
+  const beats = 64;
+  const onsets = [];
+  for (let i = 0; i < beats * 4; i++) {
+    onsets.push({ t: offsetMs + i * step, strength: 0.72, kick: 0.05, snare: 0.1, high: 0.9, mid: 0.2 });
+  }
+  const { chart, meta } = generateChartFromFeatures({
+    title: 'Stairs', bpm, offsetMs, durationMs: offsetMs + beats * beat + 100, density: 'expert', onsets
+  });
+  assert.equal(meta.chordCount, 0, 'hi-hat stream has no kick chords');
+  assert.ok(chart.notes.every(n => n.end === n.start));
+  // Events in this fixture are single notes on the 16th grid; inspect the lane sequence.
+  const events = [];
+  for (const note of chart.notes) {
+    if (!events.length || events[events.length - 1].start !== note.start) events.push({ start: note.start, lanes: [note.lane] });
+    else events[events.length - 1].lanes.push(note.lane);
+  }
+  const lanes = events.map(e => e.lanes[0]);
+  let run = 1, dir = 0, maxRun = 1, stairs = 0, jumps2 = 0, jumps3 = 0, jacks = 0;
+  for (let i = 1; i < lanes.length; i++) {
+    const d = lanes[i] - lanes[i - 1];
+    if (d === 0) { jacks++; run = 1; dir = 0; continue; }
+    if (Math.abs(d) === 1) stairs++; else if (Math.abs(d) === 2) jumps2++; else if (Math.abs(d) === 3) jumps3++;
+    if (Math.abs(d) === 1 && Math.sign(d) === dir) run++;
+    else { run = 1; dir = Math.sign(d); }
+    maxRun = Math.max(maxRun, run);
+  }
+  assert.ok(stairs > lanes.length * 0.45, `stairs should be present: ${stairs}/${lanes.length}`);
+  assert.ok(maxRun <= 4, `stair runs must stop at 4 notes, got ${maxRun}`);
+  assert.ok(jumps2 > 0 && jumps3 > 0, 'runs break with jumps of 2-3 columns');
+  assert.ok(jacks > 0, 'short jacks appear between runs');
+  assert.ok(meta.laneCounts.every(count => count > meta.noteCount * 0.12), `lane balance ${meta.laneCounts}`);
 });
 
 test('quiet or vocal-only stretches do not get filler notes', () => {

@@ -38,6 +38,11 @@ export const DRAFT_PROFILES = Object.freeze({
     eighthEnergy: 0.55,
     sixteenths: [],
     sixteenthEnergy: Infinity,
+    kickChordMin: 0.62,
+    kickGrooveEnergy: Infinity,    // only detected kicks become doubles
+    kickGrooveBeats: [],
+    maxStairRun: 2,
+    stairLimits: [2],
     triple: null
   }),
   easy: Object.freeze({
@@ -52,6 +57,11 @@ export const DRAFT_PROFILES = Object.freeze({
     eighthEnergy: 0.40,
     sixteenths: [],
     sixteenthEnergy: Infinity,
+    kickChordMin: 0.55,
+    kickGrooveEnergy: Infinity,    // only detected kicks become doubles
+    kickGrooveBeats: [],
+    maxStairRun: 3,
+    stairLimits: [2, 3],
     triple: null
   }),
   normal: Object.freeze({
@@ -66,7 +76,11 @@ export const DRAFT_PROFILES = Object.freeze({
     eighthEnergy: 0.40,
     sixteenths: [7, 15],           // two 16th pickups per bar
     sixteenthEnergy: 0.68,
-    triple: { minStrength: 0.80, minKick: 0.62, beats: [0] }
+    kickChordMin: 0.48,
+    kickGrooveEnergy: 0.17,
+    kickGrooveBeats: [0],          // only the downbeat is inferred in a kick groove
+    maxStairRun: 3,
+    triple: { minStrength: 0.78, minKick: 0.60, minGroove: 0.24, beats: [0] }
   }),
   hard: Object.freeze({
     label: 'Denso',
@@ -80,7 +94,12 @@ export const DRAFT_PROFILES = Object.freeze({
     eighthEnergy: 0.38,
     sixteenths: [5, 7, 13, 15],     // 16th bursts on beats 2 and 4
     sixteenthEnergy: 0.55,
-    triple: { minStrength: 0.72, minKick: 0.55, beats: [0, 2] },
+    kickChordMin: 0.42,
+    kickGrooveEnergy: 0.15,
+    kickGrooveBeats: [0, 2],       // heavy beats are inferred in a kick groove
+    maxStairRun: 4,
+    stairLimits: [2, 3, 2, 4, 3, 2, 4],
+    triple: { minStrength: 0.68, minKick: 0.50, minGroove: 0.20, beats: [0, 2] },
     accentDouble: { minStrength: 0.86, minSnare: 0.62, beats: [2] }
   }),
   expert: Object.freeze({
@@ -95,7 +114,12 @@ export const DRAFT_PROFILES = Object.freeze({
     eighthEnergy: 0.30,
     sixteenths: [1, 3, 5, 7, 9, 11, 13, 15], // full 16th streams
     sixteenthEnergy: 0.28,
-    triple: { minStrength: 0.62, minKick: 0.45, beats: [0, 2] },
+    kickChordMin: 0.36,
+    kickGrooveEnergy: 0.15,
+    kickGrooveBeats: [0, 1, 2, 3], // every beat is a kick chord in a kick groove
+    maxStairRun: 4,
+    stairLimits: [2, 3, 2, 4, 3, 2, 4],
+    triple: { minStrength: 0.58, minKick: 0.42, minGroove: 0.20, beats: [0, 2] },
     accentDouble: { minStrength: 0.72, minSnare: 0.50, beats: [0, 2] }
   })
 });
@@ -211,53 +235,105 @@ function acceptsObserved(obs, profile) {
  * - chord extras prefer complementary pairs and the least used columns.
  * Everything is deterministic (no random decisions).
  */
-function assignLanes(size, slot, state) {
+const DOUBLE_PAIRS = [[0, 3], [1, 2], [0, 2], [1, 3]];
+const TRIPLE_SETS = [[0, 1, 3], [0, 2, 3], [0, 1, 2], [1, 2, 3]];
+
+function leastUsedExcept(counts, exclude, order) {
+  let best = null;
+  let bestCount = Infinity;
+  for (const lane of order) {
+    if (exclude && exclude.includes(lane)) continue;
+    if (counts[lane] < bestCount) { best = lane; bestCount = counts[lane]; }
+  }
+  return best;
+}
+
+/**
+ * Pick lanes for an event. Reference charts (Bass Slut, R4V3 B0Y, Pika Girl,
+ * Feel The Melody) never keep a stair going for more than 4 notes: runs are
+ * 2-4 steps and then break with a chord, a jump (±2/±3 columns) or a short
+ * jack. We follow the same rule.
+ */
+function assignLanes(size, slot, state, profile) {
   const counts = state.laneCounts;
-  let anchor;
-  const contiguous = state.lastSlot != null && slot - state.lastSlot <= 2;
+  let lanes;
 
-  if (contiguous && state.streamLane != null) {
-    let dir = state.streamDir || 1;
-    const bar = Math.floor(slot / 16);
-    if (state.lastBar != null && bar !== state.lastBar && (bar & 1) === 0) dir = -dir;
-    state.lastBar = bar;
-    let next = state.streamLane + dir;
-    if (next < 0 || next > 3) {
-      dir = -dir;
-      next = state.streamLane + dir;
-    }
-    anchor = clamp(next, 0, 3);
-    state.streamDir = dir;
-  } else {
-    const order = [[0, 1, 2, 3], [3, 2, 1, 0], [1, 2, 0, 3], [2, 1, 3, 0]][state.isoCursor++ % 4];
-    let best = order[0];
-    let bestCount = Infinity;
-    for (const lane of order) {
-      if (lane === state.lastLane) continue;
-      const count = counts[lane];
-      if (count < bestCount) { best = lane; bestCount = count; }
-    }
-    if (!Number.isFinite(bestCount)) {
-      best = order[0];
-      for (const lane of order) if (counts[lane] < counts[best]) best = lane;
-    }
-    anchor = best;
-    state.streamDir = anchor <= 1 ? 1 : -1;
-  }
-  state.streamLane = anchor;
-
-  const lanes = [anchor];
   if (size > 1) {
-    const rest = [0, 1, 2, 3].filter(lane => lane !== anchor);
-    rest.sort((a, b) => {
-      const bonusA = anchor + a === 3 ? 0 : Math.abs(anchor - a) === 2 ? 0.5 : 1;
-      const bonusB = anchor + b === 3 ? 0 : Math.abs(anchor - b) === 2 ? 0.5 : 1;
-      return (counts[a] + bonusA) - (counts[b] + bonusB) || a - b;
-    });
-    for (let i = 0; i < size - 1 && i < rest.length; i++) lanes.push(rest[i]);
+    // Chord events are deliberate jumps: pick a balanced double/triple pair
+    // instead of continuing the stair through the chord.
+    const combos = size === 3 ? TRIPLE_SETS : DOUBLE_PAIRS;
+    const rot = state.chordCursor++ % combos.length;
+    let best = combos[rot];
+    let bestScore = Infinity;
+    for (let i = 0; i < combos.length; i++) {
+      const combo = combos[i];
+      const load = combo.reduce((sum, lane) => sum + counts[lane], 0);
+      const orderPenalty = ((i - rot + combos.length) % combos.length) * 0.4;
+      if (load + orderPenalty < bestScore) { bestScore = load + orderPenalty; best = combo; }
+    }
+    lanes = [...best];
+    // Leave the chord on alternating sides so the next fill does not snake
+    // straight through every chord.
+    const goDown = (state.chordToggle++ % 2) === 0;
+    state.streamLane = goDown ? lanes[lanes.length - 1] : lanes[0];
+    state.streamDir = goDown ? -1 : 1;
+    state.stairRun = 0;
+  } else {
+    let anchor = null;
+    const contiguous = state.lastSlot != null && slot - state.lastSlot <= 2;
+    const limits = profile.stairLimits || [profile.maxStairRun || 3];
+    const stairLimit = limits[state.stairLimitIndex % limits.length];
+    if (contiguous && state.streamLane != null && state.stairRun < stairLimit) {
+      // Short stair run; bounce at the lane edges.
+      let dir = state.streamDir || 1;
+      let next = state.streamLane + dir;
+      if (next < 0 || next > 3) {
+        dir = -dir;
+        next = state.streamLane + dir;
+      }
+      anchor = clamp(next, 0, 3);
+      state.streamDir = dir;
+      state.stairRun++;
+    } else if (contiguous && state.streamLane != null) {
+      // Stair run hit its current limit: break it with a jump (±2 usually,
+      // ±3 sometimes), an occasional jack, then start a fresh run.
+      const last = state.streamLane;
+      const move = state.breakCursor++ % 8;
+      if (move === 2 || move === 5) {
+        anchor = last; // short jack (~25% of breaks, like reference maps)
+        let dir = state.streamDir || 1;
+        if (last + dir < 0 || last + dir > 3) dir = -dir;
+        state.streamDir = dir;
+      } else {
+        const preferLong = move === 3 || move === 7;
+        const distances = preferLong ? [3, 2] : [2, 3];
+        const baseDir = state.streamDir || 1;
+        const dir = (move & 1) === 1 ? -baseDir : baseDir;
+        outer: for (const dist of distances) {
+          for (const d of [dir, -dir]) {
+            const candidate = last + dist * d;
+            if (candidate >= 0 && candidate <= 3) { anchor = candidate; break outer; }
+          }
+        }
+        if (anchor == null) anchor = last === 0 ? 3 : last === 3 ? 0 : last < 2 ? last + 2 : last - 2;
+        state.streamDir = anchor <= 1 ? 1 : -1;
+      }
+      state.stairRun = 1;
+      state.stairLimitIndex++;
+    } else {
+      // Isolated event (no stream neighbour): least used column.
+      const order = [[0, 1, 2, 3], [3, 2, 1, 0], [1, 2, 0, 3], [2, 1, 3, 0]][state.isoCursor++ % 4];
+      const picked = leastUsedExcept(counts, [state.lastLane], order);
+      anchor = picked == null ? leastUsedExcept(counts, [], order) : picked;
+      state.streamDir = anchor <= 1 ? 1 : -1;
+      state.stairRun = 1;
+    }
+    lanes = [anchor];
+    state.streamLane = anchor;
   }
+
   for (const lane of lanes) counts[lane]++;
-  state.lastLane = anchor;
+  state.lastLane = lanes[lanes.length - 1];
   state.lastSlot = slot;
   return lanes;
 }
@@ -351,6 +427,19 @@ export function generateChartFromFeatures(payload) {
     return clamp(rawEnergy[slot - firstSlot] / energyRef, 0, 1.35);
   };
 
+  // Kick groove: mean kick-band strength around each slot (±2 beats). When a
+  // track keeps kicking (hardstyle/hardtekk/pop four-on-the-floor), beats get
+  // chord hits even if the onset detector missed an individual kick.
+  const kickPulse = new Float64Array(lastSlot + 1);
+  for (const [slot, event] of observed) kickPulse[slot] = clamp(event.kick, 0, 1);
+  const kickPrefix = new Float64Array(lastSlot + 2);
+  for (let i = 0; i <= lastSlot; i++) kickPrefix[i + 1] = kickPrefix[i] + kickPulse[i];
+  const kickEnergyAt = slot => {
+    const a = Math.max(0, slot - radius);
+    const b = Math.min(lastSlot, slot + radius);
+    return (kickPrefix[b + 1] - kickPrefix[a]) / (b - a + 1);
+  };
+
   const usableAccents = allOnsets.filter(o => o.strength >= 0.25 && classifyPrimary(o) !== 'high').length;
   const fallback = usableAccents === 0;
 
@@ -360,17 +449,21 @@ export function generateChartFromFeatures(payload) {
     streamDir: 1,
     lastLane: null,
     lastSlot: null,
-    lastBar: null,
     isoCursor: 0,
-    lastTripleBar: null,
+    breakCursor: 0,
+    chordCursor: 0,
+    chordToggle: 0,
+    stairRun: 0,
+    stairLimitIndex: 0,
     tripleBars: new Set()
   };
   const notes = [];
   let eventCount = 0;
   let chordCount = 0;
-  let kickCount = 0;
   let kickDoubles = 0;
   let kickTriples = 0;
+  let kickGrooves = 0;
+  let skipFillSlot = -1;
 
   for (let slot = firstSlot; slot <= lastSlot; slot++) {
     const pos = ((slot % 4) + 4) % 4;
@@ -379,37 +472,52 @@ export function generateChartFromFeatures(payload) {
     const barIndex = Math.floor(slot / 16);
     const energy = energyAt(slot);
     const obs = observed.get(slot);
-    const obsAccepted = acceptsObserved(obs, profile);
+    // Observed hits only snap to the profile's grid; quiet parts chart nothing
+    // unless there is a real strong hit.
+    const obsAccepted = acceptsObserved(obs, profile) && slotInBar % profile.snapEvery === 0;
 
-    let isEvent = false;
+    let patternEvent = false;
     if (energy >= profile.activeEnergy) {
       if (pos === 0) {
-        isEvent = true; // quarter-note anchors
+        patternEvent = true; // quarter-note anchors
       } else if (pos === 2) {
-        if (profile.eighths.includes(beatInBar) && energy >= profile.eighthEnergy) isEvent = true;
+        if (profile.eighths.includes(beatInBar) && energy >= profile.eighthEnergy) patternEvent = true;
       } else if (profile.sixteenths.includes(slotInBar) && energy >= profile.sixteenthEnergy) {
-        isEvent = true;
+        patternEvent = true;
       }
     }
-    // Real hits make the chart, but only on the profile's snap grid
-    // (Iniciante quarter notes, Leve 8ths, the rest 16ths).
-    if (obsAccepted && slotInBar % profile.snapEvery === 0) isEvent = true;
+    let isEvent = patternEvent || obsAccepted;
+    if (slot === skipFillSlot && !obsAccepted) isEvent = false; // a chord just landed: thin the run
     if (!isEvent) continue;
 
-    // Chords: every kick that was detected becomes a double; strong kicks on
-    // heavy beats can become a triple (at most one triple per bar).
+    // Chords: all detected kicks and every beat inside a continuous kick
+    // groove become doubles; strong kicks on heavy beats become triples (at
+    // most one triple per bar).
+    const kickEnergy = kickEnergyAt(slot);
+    const inKickGroove = pos === 0 && kickEnergy >= profile.kickGrooveEnergy && profile.kickGrooveBeats.includes(beatInBar);
+    const observedKick = Boolean(obs && (obs.primary === 'kick' ||
+      ((pos === 0 || pos === 2) && obs.kick >= profile.kickChordMin)));
+    const kickEvent = inKickGroove || observedKick;
     let size = 1;
-    if (obs && obs.primary === 'kick') {
-      kickCount++;
+
+    if (kickEvent) {
       size = 2;
-      kickDoubles++;
+      if (inKickGroove) kickGrooves++;
       const triple = profile.triple;
-      if (triple && obs.strength >= triple.minStrength && obs.kick >= triple.minKick &&
-          pos === 0 && triple.beats.includes(beatInBar) && !state.tripleBars.has(barIndex)) {
-        size = 3;
-        kickTriples++;
-        state.tripleBars.add(barIndex);
+      // Insano may triple both heavy beats of a bar (one per heavy beat);
+      // the other profiles cap triples at one per bar.
+      const tripleKey = profile.tier >= 4 ? barIndex * 4 + beatInBar : barIndex;
+      if (triple && pos === 0 && triple.beats.includes(beatInBar) && !state.tripleBars.has(tripleKey)) {
+        const observedStrong = Boolean(obs && obsAccepted &&
+          obs.strength >= triple.minStrength && obs.kick >= triple.minKick);
+        const grooveStrong = inKickGroove && kickEnergy >= triple.minGroove;
+        if (observedStrong || grooveStrong) {
+          size = 3;
+          state.tripleBars.add(tripleKey);
+        }
       }
+      if (size === 3) kickTriples++;
+      else kickDoubles++;
     } else if (obs && profile.accentDouble &&
         pos === 0 && profile.accentDouble.beats.includes(beatInBar) &&
         obs.strength >= profile.accentDouble.minStrength && obs.snare >= profile.accentDouble.minSnare) {
@@ -417,11 +525,14 @@ export function generateChartFromFeatures(payload) {
       size = 2;
     }
 
-    const lanes = assignLanes(size, slot, state);
+    const lanes = assignLanes(size, slot, state, profile);
     const start = Math.round(offsetMs + slot * gridMs);
     for (const lane of lanes) notes.push({ start, end: start, lane });
     chordCount += lanes.length - 1;
     eventCount++;
+    // A chord on a beat/8th replaces the next 16th filler so density stays
+    // controlled (chords interleave with the stair instead of bloating it).
+    if (size >= 2 && (pos === 0 || pos === 2)) skipFillSlot = slot + 1;
   }
 
   // Never return an empty chart: loosely keep the strongest onsets.
@@ -438,9 +549,12 @@ export function generateChartFromFeatures(payload) {
     }
     const strongest = [...fallbackSlots.values()].sort((a, b) => b.strength - a.strength).slice(0, 80);
     strongest.sort((a, b) => a.slot - b.slot);
-    const fbState = { ...state, laneCounts: [0, 0, 0, 0], lastLane: null, lastSlot: null, streamLane: null, lastBar: null };
+    const fbState = {
+      laneCounts: [0, 0, 0, 0], lastLane: null, lastSlot: null, streamLane: null, streamDir: 1,
+      isoCursor: 0, breakCursor: 0, chordCursor: 0, chordToggle: 0, stairRun: 0, stairLimitIndex: 0, tripleBars: new Set()
+    };
     for (const item of strongest) {
-      const lanes = assignLanes(1, item.slot, fbState);
+      const lanes = assignLanes(1, item.slot, fbState, profile);
       const start = Math.round(offsetMs + item.slot * gridMs);
       notes.push({ start, end: start, lane: lanes[0] });
       eventCount++;
@@ -506,6 +620,7 @@ export function generateChartFromFeatures(payload) {
       chordCount,
       kickDoubles,
       kickTriples,
+      kickGrooves,
       fallback
     }
   };
@@ -521,6 +636,7 @@ export function generateChartFromFeatures(payload) {
       chordCount,
       kickDoubles,
       kickTriples,
+      kickGrooves,
       onsetCount: allOnsets.length,
       laneCounts,
       durationMs: Math.round(durationMs),
