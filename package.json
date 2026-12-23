@@ -1,6 +1,6 @@
 {
   "name": "chartools",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "private": true,
   "description": "Converts charts both ways between osu!mania (.osu/.osz), Quaver (.qua/.qp) and Friday Night Funkin' (Psych Engine), right in the browser.",
   "type": "module",

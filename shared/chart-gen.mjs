@@ -1,12 +1,12 @@
 // ============================================================
 // Chartools — deterministic 4K draft generator from analyzed audio
 // Shared by the Cloudflare Worker (/api/chart) and local dev-server.
-// No LLM, no external services. Tap-only (no long notes).
+// No LLM, no external services. Mostly taps, with long notes only in
+// vocal-only / percussion-free stretches (intro vocals, breakdowns, bridges).
 //
-// v3: onset-anchored rhythmic patterns (fixed per difficulty, driven by the
-// song's local hit energy), deterministic stair/balance lanes, and chords on
-// kicks — every kick becomes a double; triples only on strong kicks that fall
-// on musically strong beats. Difficulty scales the pattern fill and triples.
+// v4: same onset-anchored patterns as v3, plus sparse long notes in stretches
+// where the drums stop and only vocals/melody remain. Every other section
+// stays tap-only, so LNs never pile on top of the rhythmic patterns.
 //
 // Targets (notes per beat, so NPS follows the song's BPM):
 //   Beginner 1.20 · Easy 1.80 · Normal 2.65 · Dense 3.45 · Insane 4.20
@@ -43,6 +43,7 @@ export const DRAFT_PROFILES = Object.freeze({
     kickGrooveBeats: [],
     maxStairRun: 2,
     stairLimits: [2],
+    vocalHoldGap: 8,               // at most one hold every 2 beats in vocal-only parts
     triple: null
   }),
   easy: Object.freeze({
@@ -62,6 +63,7 @@ export const DRAFT_PROFILES = Object.freeze({
     kickGrooveBeats: [],
     maxStairRun: 3,
     stairLimits: [2, 3],
+    vocalHoldGap: 8,
     triple: null
   }),
   normal: Object.freeze({
@@ -80,6 +82,7 @@ export const DRAFT_PROFILES = Object.freeze({
     kickGrooveEnergy: 0.17,
     kickGrooveBeats: [0],          // only the downbeat is inferred in a kick groove
     maxStairRun: 3,
+    vocalHoldGap: 4,
     triple: { minStrength: 0.78, minKick: 0.60, minGroove: 0.24, beats: [0] }
   }),
   hard: Object.freeze({
@@ -99,6 +102,7 @@ export const DRAFT_PROFILES = Object.freeze({
     kickGrooveBeats: [0, 2],       // heavy beats are inferred in a kick groove
     maxStairRun: 4,
     stairLimits: [2, 3, 2, 4, 3, 2, 4],
+    vocalHoldGap: 4,
     triple: { minStrength: 0.68, minKick: 0.50, minGroove: 0.20, beats: [0, 2] },
     accentDouble: { minStrength: 0.86, minSnare: 0.62, beats: [2] }
   }),
@@ -119,6 +123,7 @@ export const DRAFT_PROFILES = Object.freeze({
     kickGrooveBeats: [0, 1, 2, 3], // every beat is a kick chord in a kick groove
     maxStairRun: 4,
     stairLimits: [2, 3, 2, 4, 3, 2, 4],
+    vocalHoldGap: 4,
     triple: { minStrength: 0.58, minKick: 0.42, minGroove: 0.20, beats: [0, 2] },
     accentDouble: { minStrength: 0.72, minSnare: 0.50, beats: [0, 2] }
   })
@@ -339,7 +344,8 @@ function assignLanes(size, slot, state, profile) {
 }
 
 /**
- * Turn analyzed audio features into a tap-only 4K draft chart.
+ * Turn analyzed audio features into a 4K draft chart (taps, plus long
+ * notes only in vocal-only / percussion-free stretches).
  *
  * @param {object} payload
  * @param {string} payload.title
@@ -440,6 +446,73 @@ export function generateChartFromFeatures(payload) {
     return (kickPrefix[b + 1] - kickPrefix[a]) / (b - a + 1);
   };
 
+  // Vocal-only stretches: runs of at least two beats with no kick/snare
+  // (hi-hats and mid-band vocal/melodic hits are not percussion) that contain
+  // at least one vocal/mid onset. Reference charts (Tell Me What You Want)
+  // chart these vocal intros/breakdowns as long notes, not tap streams.
+  const PERC_GAP_SLOTS = 8;
+  const percussiveSlots = new Set();
+  const vocalSlots = new Set();
+  for (const [slot, event] of observed) {
+    // Weak low/high-band bleed from a vocal can still win classifyPrimary;
+    // require a real drum-strength peak before treating it as percussion.
+    if ((event.primary === 'kick' || event.primary === 'snare') &&
+        Math.max(event.kick, event.snare) >= 0.30) percussiveSlots.add(slot);
+    const vocalLike = event.primary === 'mid' ||
+      (event.mid >= 0.40 && event.kick < 0.30 && event.snare < 0.35);
+    if (vocalLike && event.strength >= 0.18) vocalSlots.add(slot);
+  }
+  const vocalRegion = new Uint8Array(lastSlot + 1);
+  const vocalRegionEnd = new Int32Array(lastSlot + 1);
+  const vocalCandidates = [];
+  let runStart = firstSlot;
+  for (let slot = firstSlot; slot <= lastSlot + 1; slot++) {
+    const isPercussive = slot <= lastSlot && percussiveSlots.has(slot);
+    if (!isPercussive && slot !== lastSlot + 1) continue;
+    const runEnd = slot;
+    if (runEnd - runStart >= PERC_GAP_SLOTS) {
+      for (let s = runStart; s < runEnd; s++) if (vocalSlots.has(s)) {
+        for (let r = runStart; r < runEnd; r++) { vocalRegion[r] = 1; vocalRegionEnd[r] = runEnd; }
+        for (const v of vocalSlots) if (v >= runStart && v < runEnd) vocalCandidates.push(v);
+        break;
+      }
+    }
+    runStart = slot + 1;
+  }
+
+  // Select sparse holds inside those stretches (snapped to the profile grid
+  // and spaced by vocalHoldGap so the vocal part stays easier than the
+  // rhythmic sections). Hold length is half the gap, capped at 3/16 note
+  // (≈281 ms at 160 BPM, matching the reference vocal-intro LNs).
+  const holdBySlot = new Map();
+  if (vocalCandidates.length) {
+    const snap = Math.max(1, profile.snapEvery || 1);
+    const snapped = new Set();
+    for (const slot of vocalCandidates) {
+      const target = Math.round(slot / snap) * snap;
+      if (target < firstSlot || target > lastSlot) continue;
+      if (!vocalRegion[target]) continue;
+      snapped.add(target);
+    }
+    const sorted = [...snapped].sort((a, b) => a - b);
+    const selected = [];
+    let previous = -Infinity;
+    for (const slot of sorted) {
+      if (slot - previous < profile.vocalHoldGap) continue;
+      selected.push(slot);
+      previous = slot;
+    }
+    for (let i = 0; i < selected.length; i++) {
+      const slot = selected[i];
+      const next = i + 1 < selected.length ? selected[i + 1] : null;
+      const room = vocalRegionEnd[slot] - slot;
+      const durSlots = next == null
+        ? clamp(Math.min(3, room - 1), 1, 3)
+        : clamp(Math.floor((next - slot) / 2), 1, 3);
+      holdBySlot.set(slot, durSlots);
+    }
+  }
+
   const usableAccents = allOnsets.filter(o => o.strength >= 0.25 && classifyPrimary(o) !== 'high').length;
   const fallback = usableAccents === 0;
 
@@ -466,6 +539,18 @@ export function generateChartFromFeatures(payload) {
   let skipFillSlot = -1;
 
   for (let slot = firstSlot; slot <= lastSlot; slot++) {
+    if (vocalRegion[slot]) {
+      const holdSlots = holdBySlot.get(slot);
+      if (holdSlots != null) {
+        const lanes = assignLanes(1, slot, state, profile);
+        const start = Math.round(offsetMs + slot * gridMs);
+        const end = start + Math.round(holdSlots * gridMs);
+        notes.push({ start, end, lane: lanes[0] });
+        eventCount++;
+      }
+      // No pattern taps, chords or isolated fillers in a vocal-only stretch.
+      continue;
+    }
     const pos = ((slot % 4) + 4) % 4;
     const slotInBar = ((slot % 16) + 16) % 16;
     const beatInBar = Math.floor(slotInBar / 4);
@@ -563,6 +648,17 @@ export function generateChartFromFeatures(payload) {
   if (!notes.length) throw new ChartGenerationError('Could not generate notes from the onsets.');
 
   notes.sort((a, b) => a.start - b.start || a.lane - b.lane);
+  // A hold must never run into the next note on the same lane.
+  const nextStartByLane = [Infinity, Infinity, Infinity, Infinity];
+  for (let i = notes.length - 1; i >= 0; i--) {
+    const note = notes[i];
+    if (note.end > note.start) {
+      const limit = Math.min(durationMs, nextStartByLane[note.lane] - 1);
+      note.end = limit > note.start ? Math.min(note.end, limit) : note.start;
+    }
+    nextStartByLane[note.lane] = note.start;
+  }
+  const lnCount = notes.reduce((total, note) => total + (note.end > note.start ? 1 : 0), 0);
   const laneCounts = [0, 0, 0, 0];
   for (const note of notes) laneCounts[note.lane]++;
 
@@ -598,8 +694,8 @@ export function generateChartFromFeatures(payload) {
     notes,
     stats: {
       noteCount: notes.length,
-      lnCount: 0,
-      totalObjects: notes.length,
+      lnCount,
+      totalObjects: notes.length + lnCount,
       firstTime,
       lastTime,
       duration: Math.max(0, lastTime - firstTime),
@@ -621,6 +717,7 @@ export function generateChartFromFeatures(payload) {
       kickDoubles,
       kickTriples,
       kickGrooves,
+      holdCount: lnCount,
       fallback
     }
   };
@@ -637,13 +734,14 @@ export function generateChartFromFeatures(payload) {
       kickDoubles,
       kickTriples,
       kickGrooves,
+      lnCount,
       onsetCount: allOnsets.length,
       laneCounts,
       durationMs: Math.round(durationMs),
       fallback,
       targetNotesPerBeat: profile.targetNotesPerBeat,
       notesPerSecond,
-      generator: 'chartools-rulebased-v3'
+      generator: 'chartools-rulebased-v4'
     }
   };
 }

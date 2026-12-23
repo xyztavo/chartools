@@ -304,9 +304,24 @@ test('generateChartsFromFeatures builds the full five-difficulty set in one call
     assert.equal(chart.keyCount, 4);
     assert.equal(chart.version, `4K Draft · ${meta.densityLabel}`);
     assert.ok(chart.notes.every(n => n.lane >= 0 && n.lane <= 3));
-    assert.ok(chart.notes.every(n => n.end === n.start), `${meta.densityLabel}: tap-only`);
-    assert.equal(chart.stats.lnCount, 0);
+    // Rhythmic bars stay tap-only; only the quiet/vocal-only bar gets holds.
+    const beatMs = 60000 / payload.bpm;
+    const holds = chart.notes.filter(n => n.end > n.start);
+    assert.ok(holds.length > 0, `${meta.densityLabel}: vocal-only bar should get long notes`);
+    assert.equal(chart.stats.lnCount, holds.length);
+    assert.equal(meta.lnCount, holds.length);
     assert.equal(chart.stats.noteCount, chart.notes.length);
+    for (const note of chart.notes) {
+      if (note.end <= note.start) continue;
+      const bar = Math.floor((note.start - payload.offsetMs) / (4 * beatMs));
+      assert.equal(bar % 4, 3, `${meta.densityLabel}: holds only in the quiet vocal-only bar (bar ${bar})`);
+    }
+    const quietBarNotes = chart.notes.filter(n => {
+      const bar = Math.floor((n.start - payload.offsetMs) / (4 * beatMs));
+      return bar % 4 === 3;
+    });
+    assert.ok(quietBarNotes.length > 0);
+    assert.ok(quietBarNotes.every(n => n.end > n.start), `${meta.densityLabel}: no taps in vocal-only bars`);
     assert.equal(meta.targetNotesPerBeat, profile.targetNotesPerBeat);
     // Density follows the per-profile notes/beat target (quiet bars make the
     // realized average a little lower than the peak-energy target).
@@ -457,7 +472,7 @@ test('stair runs stay short (max 4) and break with jumps and jacks like referenc
   assert.ok(meta.laneCounts.every(count => count > meta.noteCount * 0.12), `lane balance ${meta.laneCounts}`);
 });
 
-test('quiet or vocal-only stretches do not get filler notes', () => {
+test('quiet or vocal-only stretches get sparse long notes instead of filler taps', () => {
   const bpm = 120;
   const beat = 500;
   const offsetMs = 100;
@@ -478,13 +493,39 @@ test('quiet or vocal-only stretches do not get filler notes', () => {
 
   for (const density of DRAFT_DENSITIES) {
     const { chart } = generateChartFromFeatures({ ...payload, density });
-    // Ignore a 2-beat transition window at each edge of the gap; the middle
-    // 20 beats have no groove at all, just one soft vocal-ish onset.
+    // Ignore the 2-beat transitions at each edge; the middle 20 beats have
+    // no groove at all, just one soft vocal-ish onset.
     const gapStart = offsetMs + 10 * beat + 1;
     const gapEnd = offsetMs + 30 * beat;
     const gapNotes = chart.notes.filter(n => n.start >= gapStart && n.start < gapEnd);
-    assert.ok(gapNotes.length <= 1, `${density}: expected at most the single soft onset in the gap, got ${gapNotes.length}`);
+    assert.equal(gapNotes.length, 1, `${density}: expected the single vocal onset in the gap, got ${gapNotes.length}`);
+    assert.ok(gapNotes[0].end > gapNotes[0].start, `${density}: the vocal-only gap note must be a long note`);
+    assert.ok(gapNotes[0].end - gapNotes[0].start <= 3 * (beat / 4) + 1, `${density}: hold length capped (half the gap)`);
+    assert.ok(chart.notes.filter(n => n.start < gapStart).every(n => n.end === n.start), `${density}: rhythmic part stays tap-only`);
+    assert.ok(chart.notes.filter(n => n.start >= gapEnd).every(n => n.end === n.start), `${density}: drums coming back stay tap-only`);
   }
+});
+
+test('short gaps and hi-hat-only parts never get long notes', () => {
+  const bpm = 120;
+  const beat = 500;
+  const step = beat / 4;
+  const offsetMs = 100;
+  // One beat of vocal-ish mid onset between drum hits: too short to be a
+  // vocal-only stretch, so no LN is created.
+  const onsets = [];
+  for (let i = 0; i < 16; i++) {
+    if (i === 8) {
+      onsets.push({ t: offsetMs + i * step, strength: 0.4, kick: 0.05, snare: 0.05, high: 0.1, mid: 0.9 });
+    } else {
+      onsets.push({ t: offsetMs + i * step, strength: 0.9, kick: 0.9, snare: i % 2 ? 0.8 : 0.3, high: 0.3, mid: 0.3 });
+    }
+  }
+  const short = generateChartFromFeatures({
+    title: 'Short gap', bpm, offsetMs, durationMs: offsetMs + 16 * step + 100, density: 'expert', onsets
+  });
+  assert.equal(short.meta.lnCount, 0);
+  assert.ok(short.chart.notes.every(n => n.end === n.start));
 });
 
 test('chart API validates method, body size and JSON; valid POST returns a draft', async () => {

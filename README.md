@@ -30,7 +30,7 @@ The development server is static and dependency-free, and sends `Cache-Control: 
 Tests:
 
 ```bash
-npm test        # 79 tests: parsers, conversions, SV/offset, batches, MP3 DSP, draft generator, API, YouTube, covers/thumbnails and ZIPs
+npm test        # 80 tests: parsers, conversions, SV/offset, batches, MP3 DSP, draft generator, API, YouTube, covers/thumbnails and ZIPs
 npm run check   # module syntax check
 ```
 
@@ -57,14 +57,15 @@ In the **MP3 / YouTube → 4K draft** panel of the library you can drag an `.mp3
    - BPM by autocorrelation of the onset envelope with a comb of up to 12 harmonics, search from 65–200 BPM in 0.1 steps, local refinement down to 0.002 and half/double-tempo correction (e.g. 75 → 150, 92.3 → 184.6; hardtekk tracks at ~200–240 BPM locked at half-time are doubled when the 8th-note offbeats have as much kick energy as the beats — so ~113 BPM pop tracks with hats on the offbeats are not doubled by mistake);
    - beat-grid phase by offset sweep maximizing alignment with the envelope;
    - onset peaks with adaptive prominence (minimum ~70 ms between attacks), normalized by strength and `kick`/`snare`/`high`/`mid` bands.
-3. **`POST /api/chart` API:** only the compact features (BPM, offset, duration and the list of onsets with strength/bands) go to the Worker. It uses `shared/chart-gen.mjs`, a **deterministic rule-based** generator (zero LLM calls, zero keys, **no long notes**):
+3. **`POST /api/chart` API:** only the compact features (BPM, offset, duration and the list of onsets with strength/bands) go to the Worker. It uses `shared/chart-gen.mjs`, a **deterministic rule-based** generator (zero LLM calls, zero keys; **long notes only in vocal-only stretches**):
    - aligns the 16th-note grid phase to the detected onsets (the beat estimator phase can vary by tens of ms) and quantizes onsets onto each profile's grid;
-   - measures **local energy** (onsets within ±2 beats) and only fills patterns where the music is active; in quiet or vocal-only stretches only detected strong onsets enter (with a per-profile threshold) — no flood of invented notes;
+   - measures **local energy** (onsets within ±2 beats) and only fills patterns where the music is active; quiet stretches keep only detected strong onsets (with a per-profile threshold) — no flood of invented notes;
+   - **vocal-only stretches → long notes:** runs of at least ~2 beats without kick/snare percussion (only mid-band vocal/melodic onsets) are detected like the vocal intros/breaks in the *Tell Me What You Want* reference. Those stretches skip pattern taps and chords entirely and get sparse long notes instead: snapped to the profile grid, at most one every 2 beats (Beginner/Easy) or every beat (Normal/Dense/Insane), length capped at 3/16 note (≈281 ms at 160 BPM, matching the reference vocal-intro LNs). Every other section stays tap-only, so LNs never stack on top of the rhythmic patterns and the gaps are not left empty or flooded with 16ths;
    - **fixed patterns per profile** (positions inside a 4-beat bar, no randomness): quarter notes always present in active parts; 8th and 16th notes enter according to the profile and the stretch's energy;
    - **chords on kicks (hardstyle/hardtekk style):** every detected kick becomes a **double note**; in continuous-kick stretches (high kick energy around the beat — four-on-the-floor, hardstyle, hardtekk) beats become chords even when the detector did not mark an individual kick, interleaving hits with streams. **Triples** only on strong kicks on heavy beats (downbeat/backbeat): Normal one per bar, Dense one per bar, Insane can triple both heavy beats of the bar (one on each). A strong snare accent also becomes a double in Dense/Insane. After a chord, the following 16th fill is skipped so density does not explode;
    - **columns (read from reference maps — Bass Slut, R4V3 B0Y, Pika Girl, Feel The Melody):** real examples never keep a stair ("snake") for more than 4 notes; runs have median 2, break with jumps of 2–3 columns (~15–25%), short jacks (~5–10%) and chords. The generator follows the same rule: short stairs (2–4 notes, per-profile limit), broken with a ±2/±3 jump or short jack, isolated notes on the least-used column and chords in complementary pairs (`[0,3]`, `[1,2]`, `[0,2]`, `[1,3]`) coming from alternating sides — all deterministic and balanced;
    - **profiles (target notes/beat):** **Beginner** 1.20 (quarter notes only + kick doubles), **Easy** 1.80 (partial 8ths + kick doubles), **Normal** 2.65 (8ths + two 16th pickups per bar + rare triples on strong downbeats), **Dense** 3.45 (8ths + 16th bursts on beats 2 and 4 + triples on strong kicks), **Insane** 4.20 (continuous 16th streams where the music is energetic, kick doubles/triples and short stairs broken by chords/jumps/jacks). In practice: 1:04 of hardtekk at ~200 BPM ended up with ~950 notes on Insane (previously 323); ~1:45 at 185 BPM ~1500 notes; the Bass Slut reference (214 s, 175 BPM) has 969–2693 notes across the 5 difficulties;
-   - **result:** taps only (no holds), so no note needs to be held.
+   - **result:** taps in rhythmic sections and sparse long notes only in vocal-only, percussion-free stretches (intros, breakdowns, bridges); no holds anywhere else.
 4. **Result:** **5 4K drafts at once** (Beginner, Easy, Normal, Dense, Insane), with the audio attached, playing in the preview and automatically included in the `.qp`/`.osz`/`.zip`. By default the selected draft is Normal; **Export all difficulties** takes all 5 together in a single package. The title comes from the file name (or the video); the artist becomes `Unknown` (or the YouTube channel) and the mapper `Chartools MP3`/`Chartools YouTube`.
 5. **Cover / thumbnail:** if the MP3 has embedded cover art (ID3v2 APIC/PIC), it becomes the **background** of the 5 drafts (and of the extra draft from **Generate only this**); on YouTube, the video thumbnail (`/api/youtube/thumbnail`) does the same. The image enters the asset pool and goes along in the `.qp`, `.osz`, FNF `.zip` and in the upload to **Test in Quaver Web** — Quaver Web shows the cover as the mapset banner. Without a cover, the drafts have no background.
 6. **Generate only this:** the analysis is cached in memory; change the density in the selector and click **Generate only this** to create another draft for that difficulty without recomputing.
@@ -94,7 +95,7 @@ switch the downloader's Proxy URL to a residential proxy) when that happens.
 
 The `POST /api/chart` endpoint accepts `density` (one draft) or `densities` (a list, up to 8; by default the site requests all 5). It accepts `POST` only, a JSON body up to 512 KB, and at most 8000 onsets. Validation errors come back as JSON `{ "error": "..." }` with status 400/405/413/422.
 
-**Draft limitations:** it is a starting point to edit in the game, not a final chart. 4K and taps only (no holds); patterns come only from the detected onsets (no melodic intent or verse/chorus structure), so maximum density depends on the attacks the analysis finds, BPM/offset can be wrong on ambiguous tracks or tracks without clear percussion, and very long MP3s (>40 MB) are blocked. On YouTube, videos with persistent bot-checks, live streams and private/regional videos are not supported. If using an LLM (OpenRouter) to refine patterns/structure ever becomes worthwhile, the natural hook is after the analysis — today it is neither necessary nor used.
+**Draft limitations:** it is a starting point to edit in the game, not a final chart. 4K with taps and sparse long notes only in vocal-only, percussion-free stretches (vocal intros/breakdowns); patterns come only from the detected onsets (no melodic intent or verse/chorus structure), so maximum density depends on the attacks the analysis finds, BPM/offset can be wrong on ambiguous tracks or tracks without clear percussion, and very long MP3s (>40 MB) are blocked. On YouTube, videos with persistent bot-checks, live streams and private/regional videos are not supported. If using an LLM (OpenRouter) to refine patterns/structure ever becomes worthwhile, the natural hook is after the analysis — today it is neither necessary nor used.
 
 ## What each source provides
 
@@ -208,7 +209,7 @@ js/audio-analysis.js     MP3 DSP: STFT, bands, BPM, phase, onset peaks (pure, te
 js/mp3.js                Web Audio decoding + analysis + call to /api/chart
 js/app.js                interface state, canvas preview, audio, MP3, downloads
 js/demo.js               built-in example chart
-shared/chart-gen.mjs     deterministic 4K draft generator v3 (5 profiles, tap-only, kick chords, energy-based patterns) — used by the Worker and dev-server
+shared/chart-gen.mjs     deterministic 4K draft generator v4 (5 profiles, vocal-only long notes, kick chords, energy-based patterns) — used by the Worker and dev-server
 shared/youtube.mjs       InnerTube resolution + googlevideo audio proxy
 shared/chart-api.mjs     HTTP validation and POST /api/chart handler
 cloudflare/worker.mjs    Worker: ASSETS + /api/chart + /api/youtube
