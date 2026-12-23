@@ -438,12 +438,6 @@ h1, h2, h3, p { margin: 0; }
 .yt-row input:hover { border-color: rgba(255, 255, 255, 0.28); }
 .yt-row input:focus { border-color: var(--osu); box-shadow: 0 0 0 3px rgba(255, 95, 162, 0.15); }
 .yt-row input:disabled { opacity: 0.5; }
-.yt-cookies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 7px; }
-.yt-cookies label { font-family: var(--mono); font-size: 8px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
-.yt-cookies input[type="file"] { max-width: 210px; color: var(--muted); font-family: var(--mono); font-size: 9px; }
-.yt-cookies input[type="file"]::file-selector-button { margin-right: 8px; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 6px 2px 6px 2px; background: var(--field); color: var(--text); font: inherit; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
-.yt-cookies input[type="file"]:disabled { opacity: 0.5; cursor: wait; }
-.yt-cookies-status { font-family: var(--mono); font-size: 9px; color: var(--muted); overflow-wrap: anywhere; }
 .mp3-or { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 8px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
 .mp3-or::before, .mp3-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .mp3-drop {

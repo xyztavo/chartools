@@ -82,7 +82,6 @@ const state = {
   assetPool: new Map(), // lowercased basename -> { name, bytes, size, kind }
   mp3Session: null, // { analysis, title, audioName, groupId } while a decoded MP3 is cached
   mp3Busy: false,
-  ytCookiesText: '', // YouTube cookies.txt text for the embedded downloader, memory only
   target: 'quaver',
   quaverKeys: 4,
   fnfDefaults: loadFnfDefaults(),
@@ -109,8 +108,6 @@ const els = {
   mp3Box: $('mp3Box'),
   ytUrl: $('ytUrl'),
   ytBtn: $('ytBtn'),
-  ytCookies: $('ytCookies'),
-  ytCookiesStatus: $('ytCookiesStatus'),
   mp3Drop: $('mp3Drop'),
   mp3Input: $('mp3Input'),
   mp3Density: $('mp3Density'),
@@ -860,7 +857,6 @@ function syncMp3Controls() {
   els.mp3Density.disabled = state.mp3Busy;
   els.ytUrl.disabled = state.mp3Busy;
   els.ytBtn.disabled = state.mp3Busy;
-  els.ytCookies.disabled = state.mp3Busy;
 }
 
 function resetMp3Panel() {
@@ -1102,7 +1098,6 @@ async function handleYouTubeUrl(rawUrl) {
 
     try {
       const yt = await fetchYouTubeViaDownloader(url, {
-        cookies: state.ytCookiesText || undefined,
         onProgress: (fraction, label) => {
           if (fraction !== null) setMp3Progress(fraction, label);
         }
@@ -2286,32 +2281,6 @@ function bindEvents() {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     handleYouTubeUrl(els.ytUrl.value);
-  });
-  // Optional cookies.txt for the embedded yt-dlp downloader (bot checks).
-  // Stays in memory only; it is forwarded to the downloader iframe and never saved.
-  els.ytCookies.addEventListener('change', async () => {
-    const file = els.ytCookies.files && els.ytCookies.files[0];
-    if (!file) {
-      state.ytCookiesText = '';
-      els.ytCookiesStatus.textContent = '';
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      els.ytCookies.value = '';
-      state.ytCookiesText = '';
-      els.ytCookiesStatus.textContent = '';
-      toast('Cookies file is too large (max 2 MB).', 'error', 4500);
-      return;
-    }
-    try {
-      state.ytCookiesText = await file.text();
-      els.ytCookiesStatus.textContent = `${file.name} loaded (${(file.size / 1024).toFixed(1)} KB)`;
-    } catch {
-      els.ytCookies.value = '';
-      state.ytCookiesText = '';
-      els.ytCookiesStatus.textContent = '';
-      toast('Could not read that cookies file.', 'error', 4500);
-    }
   });
   ['dragenter', 'dragover'].forEach(type => {
     els.mp3Drop.addEventListener(type, e => {

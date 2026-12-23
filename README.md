@@ -76,10 +76,10 @@ Pasting a link (`youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live
 1. **Browser-side yt-dlp downloader (primary).** The page embeds the `yt-downloader` app
    (`https://xyztavo.github.io/yt-downloader/?embed=1`) in a hidden iframe and hands it the link over `postMessage`.
    The downloader runs yt-dlp on Pyodide and ffmpeg.wasm in the browser and transfers back the MP3 bytes, the
-   title/artist and the video thumbnail; no file has to be downloaded by hand. For YouTube's "Sign in to confirm
-   you're not a bot" check there is an optional **cookies.txt** file input under the YouTube row (Netscape format,
-   exported while logged in): it stays in memory, is sent only to the downloader iframe and is used for the
-   authenticated requests. The iframe is removed when the job ends (or canceled).
+   title/artist and the video thumbnail; no file has to be downloaded by hand. All YouTube-specific UI stays in the
+   downloader: if YouTube asks for a bot check, the same iframe is shown in a modal with the downloader's own page,
+   where you can load a `cookies.txt` under its Cookies panel and click Analyze; the audio still comes back here and
+   the modal closes. The iframe is removed when the job ends (or is canceled).
 2. **Fallback — built-in Worker API.** Only if the downloader page cannot be loaded at all, the old path runs:
    `POST /api/youtube` resolves the video via InnerTube (Android VR, iOS, visionOS, TV embedded, Web embedded, MWEB,
    WEB, with a Range probe before choosing a stream), the browser fetches the thumbnail (`/api/youtube/thumbnail`) and

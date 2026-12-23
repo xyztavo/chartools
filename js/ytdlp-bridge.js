@@ -1,9 +1,15 @@
 // YouTube audio via the browser-side yt-dlp downloader (yt-downloader).
 //
-// The downloader page (https://xyztavo.github.io/yt-downloader/) is opened in a
-// hidden iframe with ?embed=1. It runs yt-dlp on Pyodide, downloads the audio
-// and converts it to MP3 in the browser, then transfers the bytes back with
+// The downloader page (https://xyztavo.github.io/yt-downloader/) is opened in an
+// iframe with ?embed=1. It runs yt-dlp on Pyodide, downloads the audio and
+// converts it to MP3 in the browser, then transfers the bytes back with
 // postMessage. The user never downloads a file by hand and nothing is uploaded.
+//
+// If YouTube asks for a bot check, the iframe is shown in a modal with the
+// downloader's own UI (its Cookies panel, Analyze button, etc.). Everything
+// YouTube-specific stays inside yt-downloader; this module only hands over the
+// link and waits for the audio. When the download finishes the modal closes and
+// the audio is returned here.
 //
 // Protocol (both sides validate origin + requestId):
 //   parent -> downloader  { type: 'ytdlp:start', requestId, url, format: 'mp3', quality: '192' }
@@ -38,13 +44,11 @@ const unavailableError = () => Object.assign(
  * Fetch a YouTube video's audio as MP3 bytes through the embedded downloader.
  *
  * @param {string} url YouTube link.
- * @param {{ cookies?: string, onProgress?: (fraction: number|null, label: string) => void, signal?: AbortSignal }} [options]
- *   `cookies` is the optional text of a Netscape cookies.txt (bot checks); it is only sent to the
- *   downloader iframe (targetOrigin = its origin) and stays in memory.
+ * @param {{ onProgress?: (fraction: number|null, label: string) => void, signal?: AbortSignal }} [options]
  * @returns {Promise<{ audio: Uint8Array, fileName: string, mime: string, title: string, artist: string,
  *   duration: number|null, cover: { bytes: Uint8Array, ext: string, mime: string } | null }>}
  */
-export function fetchYouTubeViaDownloader(url, { cookies = '', onProgress = () => {}, signal } = {}) {
+export function fetchYouTubeViaDownloader(url, { onProgress = () => {}, signal } = {}) {
   return new Promise((resolve, reject) => {
     const src = ytdlpEmbedUrl();
     let targetOrigin;
@@ -65,14 +69,22 @@ export function fetchYouTubeViaDownloader(url, { cookies = '', onProgress = () =
 
     let settled = false;
     let started = false;
+    let overlay = null;
     let readyTimer = null;
     let resultTimer = null;
+    let pendingTitle = '';
 
+    const removeOverlay = () => {
+      if (!overlay) return;
+      overlay.remove();
+      overlay = null;
+    };
     const cleanup = () => {
       window.removeEventListener('message', onMessage);
       if (readyTimer) clearTimeout(readyTimer);
       if (resultTimer) clearTimeout(resultTimer);
       if (signal) signal.removeEventListener('abort', onAbort);
+      removeOverlay();
       if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
     };
     const fail = (error) => {
@@ -95,12 +107,57 @@ export function fetchYouTubeViaDownloader(url, { cookies = '', onProgress = () =
       fail(abortError());
     };
 
+    // Shows the downloader's own UI so the user can fix the problem there
+    // (typically: load cookies.txt in its Cookies panel, then click Analyze).
+    const showDownloader = () => {
+      if (overlay || settled) return;
+      const backdrop = document.createElement('div');
+      backdrop.setAttribute('role', 'dialog');
+      backdrop.setAttribute('aria-modal', 'true');
+      backdrop.setAttribute('aria-label', 'YouTube downloader');
+      backdrop.style.cssText =
+        'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;' +
+        'padding:16px;background:rgba(4,6,10,0.82);';
+      const panel = document.createElement('div');
+      panel.style.cssText =
+        'display:flex;flex-direction:column;width:min(640px,96vw);height:min(760px,92vh);overflow:hidden;' +
+        'border:1px solid #2a2a2e;border-radius:4px;background:#0a0a0b;box-shadow:0 30px 80px rgba(0,0,0,0.7);';
+      const bar = document.createElement('div');
+      bar.style.cssText =
+        'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;' +
+        'border-bottom:1px solid #222225;color:#8b8b90;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;';
+      const label = document.createElement('span');
+      label.textContent = 'YouTube asked for a bot check — load cookies.txt in the downloader, then click Analyze.';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'Close';
+      close.style.cssText =
+        'flex:none;padding:4px 10px;border:1px solid #3a3a3f;border-radius:2px;background:transparent;' +
+        'color:#e6e6e6;font:inherit;cursor:pointer;';
+      close.addEventListener('click', () => {
+        try { iframe.contentWindow?.postMessage({ type: 'ytdlp:cancel', requestId }, targetOrigin); } catch { /* gone */ }
+        fail(new Error(pendingTitle || 'Canceled.'));
+      });
+      bar.append(label, close);
+      iframe.style.cssText = 'display:block;flex:1;width:100%;height:100%;min-height:0;border:0;background:#0a0a0b;';
+      iframe.removeAttribute('aria-hidden');
+      iframe.tabIndex = 0;
+      panel.append(bar, iframe);
+      backdrop.append(panel);
+      // Click on the dark backdrop closes (but clicks inside the panel do not).
+      backdrop.addEventListener('click', (event) => {
+        if (event.target === backdrop) close.click();
+      });
+      document.body.append(backdrop);
+      overlay = backdrop;
+    };
+
     const start = () => {
       if (started || settled) return;
       started = true;
       if (readyTimer) clearTimeout(readyTimer);
       iframe.contentWindow.postMessage(
-        { type: 'ytdlp:start', requestId, url, format: 'mp3', quality: '192', cookies: cookies || undefined },
+        { type: 'ytdlp:start', requestId, url, format: 'mp3', quality: '192' },
         targetOrigin
       );
       resultTimer = setTimeout(() => fail(new Error('The YouTube downloader timed out.')), RESULT_TIMEOUT_MS);
@@ -147,7 +204,19 @@ export function fetchYouTubeViaDownloader(url, { cookies = '', onProgress = () =
       }
 
       if (data.type === 'ytdlp:error') {
-        fail(Object.assign(new Error(data.title || 'The YouTube downloader failed.'), { detail: data.detail || '' }));
+        const title = data.title || 'The YouTube downloader failed.';
+        const detail = data.detail || '';
+        // Bot check (or rejected cookies): show the downloader's UI so the user
+        // can load cookies.txt there, then Analyze. The audio still comes back.
+        if (!overlay && /bot check|out of memory/i.test(title)) {
+          pendingTitle = title;
+          if (resultTimer) clearTimeout(resultTimer);
+          resultTimer = setTimeout(() => fail(new Error(title)), RESULT_TIMEOUT_MS);
+          showDownloader();
+          return;
+        }
+        if (overlay) return; // the user is already fixing it in the modal
+        fail(Object.assign(new Error(title), { detail }));
       }
     };
 
