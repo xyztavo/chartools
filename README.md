@@ -2,215 +2,215 @@
 
 **Live:** https://chartools.gustavocluna81.workers.dev
 
-**Conversor nos dois sentidos entre [osu!mania](https://osu.ppy.sh/), [Quaver](https://quavergame.com/) e [Friday Night Funkin'](https://www.newgrounds.com/portal/view/770371) (Psych Engine)** — direto no navegador, sem upload, sem build e sem instalação.
+**Two-way converter between [osu!mania](https://osu.ppy.sh/), [Quaver](https://quavergame.com/) and [Friday Night Funkin'](https://www.newgrounds.com/portal/view/770371) (Psych Engine)** — right in the browser, with no upload, no build and no installation.
 
-| Origem ↓ / Destino → | osu!mania | Quaver | FNF (Psych Engine) |
+| Source ↓ / Target → | osu!mania | Quaver | FNF (Psych Engine) |
 | --- | --- | --- | --- |
 | **osu!mania** (`.osu`, `.osz`) | — | `.qua`, `.qp` | `.json`, `.zip` |
 | **Quaver** (`.qua`, `.qp`) | `.osu`, `.osz` | — | `.json`, `.zip` |
 | **FNF** (`.json`, `.zip`) | `.osu`, `.osz` | `.qua`, `.qp` | — |
 
-A aba do formato de origem fica desabilitada; as outras duas ficam disponíveis. Se o chart veio de um pacote com várias dificuldades (`.osz`, `.qp` ou `.zip`), aparece a opção **Exportar todas as dificuldades**: um único `.qp`, `.osz` ou `.zip` é gerado com todas elas de uma vez. Tudo é processado localmente; os únicos códigos de terceiros são o [JSZip 3.10.1](https://github.com/Stuk/jszip), o [js-yaml 4.1.0](https://github.com/nodeca/js-yaml) e o [wasm-media-encoders 0.7.0](https://github.com/arsnyder16/wasm-media-encoders) (codificador OGG Vorbis em WebAssembly, usado no fluxo do YouTube), vendorizados em `vendor/`. A interface tem um visual de **HUD arcade**: superfícies de tinta escura, textura de triângulos (Quaver), halftone (FNF), rosa do osu! e um gradiente-assinatura ciano → azul → rosa → lime. As fontes são Chakra Petch (títulos), Archivo (texto) e Space Mono (dados), todas SIL OFL em `assets/fonts/`.
+The source format tab is disabled; the other two remain available. If the chart came from a package with several difficulties (`.osz`, `.qp` or `.zip`), the **Export all difficulties** option appears: a single `.qp`, `.osz` or `.zip` is generated with all of them at once. Everything is processed locally; the only third-party code is [JSZip 3.10.1](https://github.com/Stuk/jszip), [js-yaml 4.1.0](https://github.com/nodeca/js-yaml) and [wasm-media-encoders 0.7.0](https://github.com/arsnyder16/wasm-media-encoders) (WebAssembly OGG Vorbis encoder, used in the YouTube flow), vendored in `vendor/`. The interface uses an **arcade HUD** look: dark ink surfaces, triangle texture (Quaver), halftone (FNF), osu! pink and a signature cyan → blue → pink → lime gradient. The fonts are Chakra Petch (headings), Archivo (body) and Space Mono (data), all SIL OFL in `assets/fonts/`.
 
-A conversão Quaver → osu! usa como referência o [qua3osu](https://github.com/IceDynamix/qua3osu): modos de SV (compensado por BPM, direto ou ignorado), offset de áudio padrão de -23 ms e tratamento de SV/BPM extremos.
+The Quaver → osu! conversion uses [qua3osu](https://github.com/IceDynamix/qua3osu) as a reference: SV modes (BPM-compensated, direct or ignored), a default audio offset of -23 ms and handling of extreme SV/BPM values.
 
-## Rodando
+## Running
 
-Os módulos usam ES Modules, então é preciso servir por HTTP (não abra `index.html` via `file://`).
+The modules use ES Modules, so they must be served over HTTP (do not open `index.html` via `file://`).
 
 ```bash
 node dev-server.mjs          # http://localhost:5180/
-node dev-server.mjs 8080     # outra porta
+node dev-server.mjs 8080     # another port
 ```
 
-O servidor de desenvolvimento é estático, sem dependências, e envia `Cache-Control: no-store`. Ele também responde `POST /api/chart`, `POST /api/youtube` e `GET /api/youtube/audio` localmente usando os mesmos módulos do Worker — então os fluxos de MP3 e YouTube funcionam em `localhost:5180`.
+The development server is static and dependency-free, and sends `Cache-Control: no-store`. It also responds to `POST /api/chart`, `POST /api/youtube` and `GET /api/youtube/audio` locally using the same Worker modules — so the MP3 and YouTube flows work on `localhost:5180`.
 
-**Produção (Cloudflare Workers):** o site é publicado com `node cloudflare/deploy.mjs` (Wrangler autenticado). O Worker serve os arquivos estáticos via binding `ASSETS`, a API `/api/chart` e as rotas do YouTube (`/api/youtube`, `/api/youtube/audio` e `/api/youtube/thumbnail`); a versão atual está em https://chartools.lunai.monster (domínio próprio configurado como Custom Domain no wrangler, além de https://chartools.gustavocluna81.workers.dev). Sem o Worker (hospedagem puramente estática), upload de MP3 e link do YouTube não têm API de geração; o resto continua funcionando.
+**Production (Cloudflare Workers):** the site is deployed with `node cloudflare/deploy.mjs` (authenticated Wrangler). The Worker serves static files through the `ASSETS` binding, the `/api/chart` API and the YouTube routes (`/api/youtube`, `/api/youtube/audio` and `/api/youtube/thumbnail`); the current version is at https://chartools.lunai.monster (custom domain configured as a Custom Domain in wrangler, alongside https://chartools.gustavocluna81.workers.dev). Without the Worker (purely static hosting), MP3 upload and YouTube links have no generation API; everything else keeps working.
 
-Testes:
+Tests:
 
 ```bash
-npm test        # 79 testes: parsers, conversões, SV/offset, lotes, DSP do MP3, gerador de rascunho, API, YouTube, capas/thumbnails e ZIPs
-npm run check   # checagem de sintaxe dos módulos
+npm test        # 79 tests: parsers, conversions, SV/offset, batches, MP3 DSP, draft generator, API, YouTube, covers/thumbnails and ZIPs
+npm run check   # module syntax check
 ```
 
-## Como usar
+## How to use
 
-1. **Adicione um chart.** Arraste (ou selecione) um dos formatos aceitos:
-   - **osu!mania:** `.osu` ou `.osz` (um `.osz` pode trazer várias dificuldades);
-   - **Quaver:** `.qua` ou `.qp` (um `.qp` pode trazer várias dificuldades);
-   - **FNF:** `.json` (chart do Psych Engine/base) ou `.zip` (pacote de mod com um ou mais charts).
-2. **Áudio e fundo opcionais.** Se o chart vier solto, arraste também o áudio (`.mp3`, `.ogg`, `.wav`) e a imagem de fundo (`.png`, `.jpg`, `.jpeg`, `.webp`, `.bmp`, `.gif`) com os nomes referenciados pelo chart. Dentro de `.osz`, `.qp` ou `.zip` os arquivos são encontrados sozinhos (case-insensitive, inclusive em subpastas). Para charts FNF, `Inst.ogg`, `Inst.mp3` ou `Inst.wav` soltos também são aceitos.
-3. **Confira a prévia.** O canvas mostra as notas já adaptadas para o formato de saída; a barra percorre o mapa e o player toca o áudio original.
-4. **Escolha uma das duas abas de saída**, ajuste as opções e baixe. O download começa na hora e o cartão de resultado permite baixar de novo.
-5. **Várias dificuldades de uma vez.** Quando o chart selecionado pertence a um pacote com mais de uma dificuldade, os três painéis mostram a caixa **Exportar todas as dificuldades (N)** — ligada por padrão. Com ela marcada, o botão principal baixa um único `.qp`, `.osz` ou `.zip` com todas as dificuldades do pacote; desmarcada, baixa só a dificuldade selecionada. Os botões secundários (`.qua`, `.json`, `.osu`) sempre exportam apenas o chart selecionado.
+1. **Add a chart.** Drag (or select) one of the accepted formats:
+   - **osu!mania:** `.osu` or `.osz` (an `.osz` can bring several difficulties);
+   - **Quaver:** `.qua` or `.qp` (a `.qp` can bring several difficulties);
+   - **FNF:** `.json` (Psych Engine/base chart) or `.zip` (mod package with one or more charts).
+2. **Audio and background are optional.** If the chart arrives on its own, also drop the audio (`.mp3`, `.ogg`, `.wav`) and the background image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.bmp`, `.gif`) with the names referenced by the chart. Inside `.osz`, `.qp` or `.zip` the files are found automatically (case-insensitive, including subfolders). For FNF charts, loose `Inst.ogg`, `Inst.mp3` or `Inst.wav` are also accepted.
+3. **Check the preview.** The canvas shows the notes already adapted to the output format; the bar scrubs through the map and the player plays the original audio.
+4. **Choose one of the two output tabs**, adjust the options and download. The download starts immediately and the result card lets you download again.
+5. **Several difficulties at once.** When the selected chart belongs to a package with more than one difficulty, all three panels show the **Export all difficulties (N)** checkbox — enabled by default. When checked, the main button downloads a single `.qp`, `.osz` or `.zip` with every difficulty in the package; when unchecked, it downloads only the selected difficulty. The secondary buttons (`.qua`, `.json`, `.osu`) always export only the selected chart.
 
-O botão **Carregar exemplo** adiciona o exemplo de osu!mania. No estado vazio também há exemplos prontos de **Quaver** e **FNF**, gerados e relidos pelo próprio conversor — úteis para testar as seis direções sem precisar de arquivo externo (eles não têm áudio, então pacotes `.qp`/`.osz`/`.zip` ficam sem áudio ou desabilitados).
+The **Load example** button adds the osu!mania example. In the empty state there are also ready-made **Quaver** and **FNF** examples, generated and read back by the converter itself — useful for testing all six directions without needing an external file (they have no audio, so `.qp`/`.osz`/`.zip` packages have no audio or are disabled).
 
-## MP3 / YouTube → 5 dificuldades 4K (beta, sem LLM)
+## MP3 / YouTube → 5 4K difficulties (beta, no LLM)
 
-No painel **MP3 / YouTube → rascunho 4K** da biblioteca você pode arrastar um `.mp3` (ou `.ogg`/`.wav`) ou colar um link do YouTube. O fluxo é:
+In the **MP3 / YouTube → 4K draft** panel of the library you can drag an `.mp3` (or `.ogg`/`.wav`) or paste a YouTube link. The flow is:
 
-1. **Decodificação local:** o navegador decodifica o áudio com Web Audio (`OfflineAudioContext`), mistura para mono e reamostra para 11.025 Hz. O arquivo de áudio **não é enviado** para lugar nenhum.
-2. **Análise de DSP no navegador** (`js/audio-analysis.js`, puro JS):
-   - STFT de 1024 amostras / hop 256 com fluxo espectral por banda (kick 28–170 Hz, corpo 170–620 Hz, médio 620–2300 Hz, agudo 2300–5450 Hz);
-   - BPM por autocorrelação do envelope de ataques com comb de até 12 harmônicos, busca de 65–200 BPM em passos de 0,1, refinamento local até 0,002 e correção de meio/dobro de tempo (ex.: 75 → 150, 92,3 → 184,6; faixas de hardtekk ~200–240 BPM travadas em metade do tempo são dobradas quando os contratempos de 8º têm tanta energia de kick quanto os tempos — assim pop de ~113 BPM com hats nos contratempos não é dobrado por engano);
-   - fase da grade de beats por varredura de offset maximizando o alinhamento com o envelope;
-   - picos de onset com proeminência adaptativa (mínimo ~70 ms entre ataques), normalizados em força e bandas `kick`/`snare`/`high`/`mid`.
-3. **API `POST /api/chart`:** só as features compactas (BPM, offset, duração e a lista de ataques com força/bandas) vão para o Worker. Ele usa `shared/chart-gen.mjs`, um gerador **determinístico e baseado em regras** (zero chamadas a LLM, zero chaves, **sem long notes**):
-   - alinha a fase da grade de 16 avos aos ataques detectados (a fase do estimador de beats pode variar dezenas de ms) e quantiza os ataques na grade de cada perfil;
-   - mede a **energia local** (ataques ao redor de ±2 beats) e só preenche padrões onde a música está ativa; em trechos calmos ou só com voz entram apenas ataques fortes detectados (com limiar por perfil) — sem enxurrada de notas inventadas;
-   - **padrões fixos por perfil** (posições dentro de um compasso de 4 beats, nada de sorteio): semínimas sempre presentes nas partes ativas; colcheias e semicolcheias entram conforme o perfil e a energia do trecho;
-   - **acordes em kicks (estilo hardstyle/hardtekk):** todo kick detectado vira **nota dupla**; em trechos com kick contínuo (energia de kick alta ao redor do beat — four-on-the-floor, hardstyle, hardtekk) os beats viram acordes mesmo quando o detector não marcou um kick individual, intercalando os hits com os streams. **Triplas** só em kicks fortes em tempos fortes (downbeat/backbeat): Normal uma por compasso, Denso uma por compasso, Insano pode dar tripla nos dois tempos fortes do compasso (uma em cada). Um acento forte de caixa também vira dupla em Denso/Insano. Depois de um acorde, o preenchimento de 16º seguinte é omitido para a densidade não explodir;
-   - **colunas (lido dos mapas de referência — Bass Slut, R4V3 B0Y, Pika Girl, Feel The Melody):** os exemplos reais nunca mantêm uma escada (“cobra”) por mais de 4 notas; os runs têm mediana 2, quebram com saltos de 2–3 colunas (~15–25%), jacks curtos (~5–10%) e acordes. O gerador segue a mesma regra: escadas curtas (2–4 notas, limite por perfil), quebra com salto ±2/±3 ou jack curto, notas isoladas na coluna menos usada e acordes em pares complementares (`[0,3]`, `[1,2]`, `[0,2]`, `[1,3]`) saindo de lados alternados — tudo determinístico e balanceado;
-   - **perfis (alvo em notas/beat):** **Iniciante** 1,20 (só semínimas + kicks em dupla), **Leve** 1,80 (8ºs parciais + kicks em dupla), **Normal** 2,65 (8ºs + dois pickups de 16º por compasso + triplas raras em downbeats fortes), **Denso** 3,45 (8ºs + rajadas de 16º nos tempos 2 e 4 + triplas em kicks fortes), **Insano** 4,20 (streams contínuos de 16º onde a música está energética, kicks em dupla/tripla e escadas curtas quebradas por acordes/saltos/jacks). Na prática: 1:04 de hardtekk a ~200 BPM ficou com ~950 notas no Insano (antes 323); ~1:45 a 185 BPM ~1500 notas; a referência Bass Slut (214 s, 175 BPM) tem 969–2693 notas nas 5 dificuldades;
-   - **resultado:** só taps (nenhum hold), então nenhuma nota precisa ser segurada.
-4. **Resultado:** **5 rascunhos 4K de uma vez** (Iniciante, Leve, Normal, Denso, Insano), com o áudio anexado, tocando na prévia e incluído automaticamente nos `.qp`/`.osz`/`.zip`. Por padrão o rascunho selecionado é o Normal; **Exportar todas as dificuldades** leva os 5 juntos num único pacote. O título vem do nome do arquivo (ou do vídeo); artista fica `Desconhecido` (ou o canal do YouTube) e mapper `Chartools MP3`/`Chartools YouTube`.
-5. **Capa / thumbnail:** se o MP3 tiver capa embutida (ID3v2 APIC/PIC), ela vira o **fundo** dos 5 rascunhos (e do rascunho extra do **Gerar só esta**); no YouTube, a thumbnail do vídeo (`/api/youtube/thumbnail`) faz o mesmo. A imagem entra no pool de assets e vai junto no `.qp`, `.osz`, `.zip` do FNF e no envio para o **Testar no Quaver Web** — o Quaver Web mostra a capa como banner do mapset. Sem capa, os rascunhos ficam sem fundo.
-6. **Gerar só esta:** a análise fica em cache na memória; troque a densidade no seletor e clique em **Gerar só esta** para criar outro rascunho daquela dificuldade sem recalcular.
+1. **Local decoding:** the browser decodes the audio with Web Audio (`OfflineAudioContext`), downmixes to mono and resamples to 11,025 Hz. The audio file **is not uploaded** anywhere.
+2. **Browser-side DSP analysis** (`js/audio-analysis.js`, pure JS):
+   - 1024-sample STFT / hop 256 with spectral flux per band (kick 28–170 Hz, body 170–620 Hz, mid 620–2300 Hz, high 2300–5450 Hz);
+   - BPM by autocorrelation of the onset envelope with a comb of up to 12 harmonics, search from 65–200 BPM in 0.1 steps, local refinement down to 0.002 and half/double-tempo correction (e.g. 75 → 150, 92.3 → 184.6; hardtekk tracks at ~200–240 BPM locked at half-time are doubled when the 8th-note offbeats have as much kick energy as the beats — so ~113 BPM pop tracks with hats on the offbeats are not doubled by mistake);
+   - beat-grid phase by offset sweep maximizing alignment with the envelope;
+   - onset peaks with adaptive prominence (minimum ~70 ms between attacks), normalized by strength and `kick`/`snare`/`high`/`mid` bands.
+3. **`POST /api/chart` API:** only the compact features (BPM, offset, duration and the list of onsets with strength/bands) go to the Worker. It uses `shared/chart-gen.mjs`, a **deterministic rule-based** generator (zero LLM calls, zero keys, **no long notes**):
+   - aligns the 16th-note grid phase to the detected onsets (the beat estimator phase can vary by tens of ms) and quantizes onsets onto each profile's grid;
+   - measures **local energy** (onsets within ±2 beats) and only fills patterns where the music is active; in quiet or vocal-only stretches only detected strong onsets enter (with a per-profile threshold) — no flood of invented notes;
+   - **fixed patterns per profile** (positions inside a 4-beat bar, no randomness): quarter notes always present in active parts; 8th and 16th notes enter according to the profile and the stretch's energy;
+   - **chords on kicks (hardstyle/hardtekk style):** every detected kick becomes a **double note**; in continuous-kick stretches (high kick energy around the beat — four-on-the-floor, hardstyle, hardtekk) beats become chords even when the detector did not mark an individual kick, interleaving hits with streams. **Triples** only on strong kicks on heavy beats (downbeat/backbeat): Normal one per bar, Dense one per bar, Insane can triple both heavy beats of the bar (one on each). A strong snare accent also becomes a double in Dense/Insane. After a chord, the following 16th fill is skipped so density does not explode;
+   - **columns (read from reference maps — Bass Slut, R4V3 B0Y, Pika Girl, Feel The Melody):** real examples never keep a stair ("snake") for more than 4 notes; runs have median 2, break with jumps of 2–3 columns (~15–25%), short jacks (~5–10%) and chords. The generator follows the same rule: short stairs (2–4 notes, per-profile limit), broken with a ±2/±3 jump or short jack, isolated notes on the least-used column and chords in complementary pairs (`[0,3]`, `[1,2]`, `[0,2]`, `[1,3]`) coming from alternating sides — all deterministic and balanced;
+   - **profiles (target notes/beat):** **Beginner** 1.20 (quarter notes only + kick doubles), **Easy** 1.80 (partial 8ths + kick doubles), **Normal** 2.65 (8ths + two 16th pickups per bar + rare triples on strong downbeats), **Dense** 3.45 (8ths + 16th bursts on beats 2 and 4 + triples on strong kicks), **Insane** 4.20 (continuous 16th streams where the music is energetic, kick doubles/triples and short stairs broken by chords/jumps/jacks). In practice: 1:04 of hardtekk at ~200 BPM ended up with ~950 notes on Insane (previously 323); ~1:45 at 185 BPM ~1500 notes; the Bass Slut reference (214 s, 175 BPM) has 969–2693 notes across the 5 difficulties;
+   - **result:** taps only (no holds), so no note needs to be held.
+4. **Result:** **5 4K drafts at once** (Beginner, Easy, Normal, Dense, Insane), with the audio attached, playing in the preview and automatically included in the `.qp`/`.osz`/`.zip`. By default the selected draft is Normal; **Export all difficulties** takes all 5 together in a single package. The title comes from the file name (or the video); the artist becomes `Unknown` (or the YouTube channel) and the mapper `Chartools MP3`/`Chartools YouTube`.
+5. **Cover / thumbnail:** if the MP3 has embedded cover art (ID3v2 APIC/PIC), it becomes the **background** of the 5 drafts (and of the extra draft from **Generate only this**); on YouTube, the video thumbnail (`/api/youtube/thumbnail`) does the same. The image enters the asset pool and goes along in the `.qp`, `.osz`, FNF `.zip` and in the upload to **Test in Quaver Web** — Quaver Web shows the cover as the mapset banner. Without a cover, the drafts have no background.
+6. **Generate only this:** the analysis is cached in memory; change the density in the selector and click **Generate only this** to create another draft for that difficulty without recomputing.
 
 ### YouTube
 
-Colar um link (`youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…` ou o ID de 11 caracteres) dispara o mesmo pipeline:
+Pasting a link (`youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…` or the 11-character ID) triggers the same pipeline:
 
-1. `POST /api/youtube` no Worker resolve o vídeo via InnerTube tentando os clientes em ordem: **Android VR 1.60.19** (o que devolve URLs de áudio que baixam de verdade), **iOS**, visionOS, TV embarcado, Web embarcado, MWEB e WEB — com um `visitorData` novo e fallback automático quando o YouTube pede "confirme que você não é um bot". Cada stream candidato é **testado com um Range `bytes=0-`** antes de ser escolhido (URLs que respondem 403, como as do cliente Android VR 1.65, são descartadas). A resposta traz título, canal, duração, `thumbnailProxyUrl` e a `proxyUrl` de mesmo domínio; o Worker só faz proxy de URLs `*.googlevideo.com`.
-2. O navegador baixa a thumbnail (`GET /api/youtube/thumbnail?id=…`, que tenta `maxresdefault` → `sddefault` → `hqdefault` e aceita só imagens `i.ytimg.com`) e o áudio pelo proxy (`GET /api/youtube/audio?u=…`, com Range), decodifica em PCM estéreo 44,1 kHz e converte para **OGG Vorbis** com o `wasm-media-encoders` vendorizado — o resultado entra no mesmo fluxo do MP3 como um arquivo `.ogg`, então os pacotes exportados levam áudio que Quaver, osu! e FNF tocam, e a thumbnail vira o fundo dos 5 rascunhos.
-3. O áudio do vídeo fica no navegador; só metadados, o stream e a thumbnail passam pelo Worker. Como o YouTube limita IPs de datacenter, alguns vídeos (especialmente clipes de gravadora) ainda podem responder "confirme que você não é um bot" em todos os clientes — nesse caso tente outro vídeo ou envie o MP3.
+1. `POST /api/youtube` on the Worker resolves the video via InnerTube by trying clients in order: **Android VR 1.60.19** (which returns audio URLs that actually download), **iOS**, visionOS, TV embedded, Web embedded, MWEB and WEB — with a fresh `visitorData` and automatic fallback when YouTube asks "Sign in to confirm you're not a bot". Each candidate stream is **tested with a Range `bytes=0-`** before being chosen (URLs that answer 403, such as those from Android VR 1.65, are discarded). The response carries title, channel, duration, `thumbnailProxyUrl` and a same-origin `proxyUrl`; the Worker only proxies URLs on `*.googlevideo.com`.
+2. The browser downloads the thumbnail (`GET /api/youtube/thumbnail?id=…`, which tries `maxresdefault` → `sddefault` → `hqdefault` and only accepts images from `i.ytimg.com`) and the audio through the proxy (`GET /api/youtube/audio?u=…`, with Range), decodes it to 44.1 kHz stereo PCM and converts it to **OGG Vorbis** with the vendored `wasm-media-encoders` — the result enters the same MP3 flow as an `.ogg` file, so exported packages carry audio that Quaver, osu! and FNF can play, and the thumbnail becomes the background of the 5 drafts.
+3. The video's audio stays in the browser; only metadata, the stream and the thumbnail pass through the Worker. Because YouTube limits datacenter IPs, some videos (especially label clips) may still answer "Sign in to confirm you're not a bot" across every client — in that case try another video or upload the MP3.
 
-O endpoint `POST /api/chart` aceita `density` (um rascunho) ou `densities` (lista, até 8; por padrão o site pede as 5). Aceita apenas `POST`, corpo JSON de até 512 KB, no máximo 8000 onsets. Erros de validação voltam como JSON `{ "error": "..." }` com status 400/405/413/422.
+The `POST /api/chart` endpoint accepts `density` (one draft) or `densities` (a list, up to 8; by default the site requests all 5). It accepts `POST` only, a JSON body up to 512 KB, and at most 8000 onsets. Validation errors come back as JSON `{ "error": "..." }` with status 400/405/413/422.
 
-**Limitações do rascunho:** é um ponto de partida para editar no jogo, não um chart final. Só 4K e taps (sem holds); os padrões vêm só dos onsets detectados (sem intenção melódica/estrutura verso/refrão), então a densidade máxima depende dos ataques que a análise encontra, BPM/offset podem errar em faixas ambíguas ou sem percussão clara, e MP3 muito longo (>40 MB) é bloqueado. No YouTube, vídeos com bot-check persistente, transmissões ao vivo e vídeos privados/regionais não são suportados. Se um dia valer usar um LLM (OpenRouter) para refinar padrões/estrutura, o gancho natural é depois da análise — hoje não é necessário nem usado.
+**Draft limitations:** it is a starting point to edit in the game, not a final chart. 4K and taps only (no holds); patterns come only from the detected onsets (no melodic intent or verse/chorus structure), so maximum density depends on the attacks the analysis finds, BPM/offset can be wrong on ambiguous tracks or tracks without clear percussion, and very long MP3s (>40 MB) are blocked. On YouTube, videos with persistent bot-checks, live streams and private/regional videos are not supported. If using an LLM (OpenRouter) to refine patterns/structure ever becomes worthwhile, the natural hook is after the analysis — today it is neither necessary nor used.
 
-## O que cada origem fornece
+## What each source provides
 
-### osu!mania → modelo interno
+### osu!mania → internal model
 
-- `Mode: 3`; `CircleSize` define as teclas (1–18); coluna = `floor(x * teclas / 512)`.
-- Taps e holds (`type & 128`), incluindo bits de combo.
-- Linhas vermelhas viram BPM (`60000 / beatLength`); linhas verdes viram SV (`-100 / beatLength`). O parser aceita também o formato antigo sem a coluna `uninherited`.
-- Metadados, `PreviewTime`, `AudioFilename` e o primeiro evento de fundo `0,0,"arquivo"` de `[Events]`.
+- `Mode: 3`; `CircleSize` defines the keys (1–18); column = `floor(x * keys / 512)`.
+- Taps and holds (`type & 128`), including combo bits.
+- Red lines become BPM (`60000 / beatLength`); green lines become SV (`-100 / beatLength`). The parser also accepts the old format without the `uninherited` column.
+- Metadata, `PreviewTime`, `AudioFilename` and the first background event `0,0,"file"` in `[Events]`.
 
-### Quaver → modelo interno
+### Quaver → internal model
 
-- `.qua` é lido como YAML com o js-yaml (o mesmo schema usado pelo cliente/loader do Quaver).
-- `Mode: Keys4`/`Keys7` (e valores legados `1`/`2`/`KeysN`); se `Mode` faltar, infere pelas lanes. Lanes fora do modo são ignoradas.
-- `TimingPoints` (`StartTime`, `Bpm`; `StartTime` omitido = 0) e `SliderVelocities` (`StartTime`, `Multiplier`). Em horários duplicados, o último vence.
-- `HitObjects`: `Lane` 1-indexada, `StartTime` (omitido = 0), `EndTime` opcional para holds.
+- `.qua` is read as YAML with js-yaml (the same schema used by the Quaver client/loader).
+- `Mode: Keys4`/`Keys7` (and legacy values `1`/`2`/`KeysN`); if `Mode` is missing, it is inferred from the lanes. Lanes outside the mode are ignored.
+- `TimingPoints` (`StartTime`, `Bpm`; omitted `StartTime` = 0) and `SliderVelocities` (`StartTime`, `Multiplier`). On duplicate times, the last one wins.
+- `HitObjects`: 1-indexed `Lane`, `StartTime` (omitted = 0), optional `EndTime` for holds.
 - `Title`, `Artist`, `Creator`, `DifficultyName`, `Source`, `Tags`, `SongPreviewTime`, `AudioFile`, `BackgroundFile`.
-- `.qp` é aberto como ZIP e todos os `.qua` encontrados viram charts na biblioteca, compartilhando áudio/fundo do pacote.
+- `.qp` is opened as a ZIP and every `.qua` found becomes a chart in the library, sharing the package's audio/background.
 
-### FNF (Psych Engine) → modelo interno
+### FNF (Psych Engine) → internal model
 
-- Aceita o JSON embrulhado em `{"song": {...}}` ou sem embrulho, no formato de seções do Psych Engine 0.6–1.x e do FNF base (`notes: [{ sectionNotes, sectionBeats | lengthInSteps, changeBPM, bpm, ... }]`).
-- **Os dois lados viram 4K.** Cada `noteData` 0–7 é dobrado em `noteData % 4` (esquerda/baixo/cima/direita). Notas do oponente e do jogador na mesma coluna e no mesmo instante são mescladas (o hold mais longo vence) e a quantidade de colisões aparece na interface.
-- Holds: `[tempo, noteData, sustainMs]` vira `start`/`end`. Notas de evento legadas (`noteData` negativo) são ignoradas.
-- **BPM:** `song.bpm` é o BPM base; cada seção com `changeBPM: true` gera um ponto de BPM no início da seção, calculado por `sectionBeats`/`lengthInSteps` e pelo BPM corrente. O resultado é um timeline compatível com `Conductor.mapBPMChanges()`.
-- **Metadados:** `song.song` vira o título; `artist`/`songArtist`/`songCredit` (se existirem) viram artista; `creator`/`mapper` viram mapper; `difficulty` (se existir) ou o nome do arquivo definem a dificuldade. Nos pacotes `.zip`, o áudio é procurado em `songs/<slug>/Inst.{ogg,mp3,wav}` (também com prefixo `assets/`), em outras pastas `<slug>/Inst.*` ou ao lado do chart; se houver um único chart e um único `Inst.*` no ZIP, ele é usado.
-- **Não suportado:** o formato *ChartData v2* do FNF oficial 0.3+ (`notes: { default: [{ t, d, l }] }`). Ele é detectado e rejeitado com uma mensagem explicando o motivo.
+- Accepts JSON wrapped in `{"song": {...}}` or unwrapped, in the Psych Engine 0.6–1.x and base FNF section format (`notes: [{ sectionNotes, sectionBeats | lengthInSteps, changeBPM, bpm, ... }]`).
+- **Both sides become 4K.** Each `noteData` 0–7 is folded into `noteData % 4` (left/down/up/right). Opponent and player notes on the same column at the same instant are merged (the longest hold wins) and the collision count appears in the interface.
+- Holds: `[time, noteData, sustainMs]` becomes `start`/`end`. Legacy event notes (negative `noteData`) are ignored.
+- **BPM:** `song.bpm` is the base BPM; each section with `changeBPM: true` creates a BPM point at the section start, computed from `sectionBeats`/`lengthInSteps` and the current BPM. The result is a timeline compatible with `Conductor.mapBPMChanges()`.
+- **Metadata:** `song.song` becomes the title; `artist`/`songArtist`/`songCredit` (if present) become the artist; `creator`/`mapper` become the mapper; `difficulty` (if present) or the file name defines the difficulty. In `.zip` packages, audio is looked up at `songs/<slug>/Inst.{ogg,mp3,wav}` (also with an `assets/` prefix), in other `<slug>/Inst.*` folders or next to the chart; if there is a single chart and a single `Inst.*` in the ZIP, it is used.
+- **Not supported:** the official FNF 0.3+ *ChartData v2* format (`notes: { default: [{ t, d, l }] }`). It is detected and rejected with a message explaining why.
 
-## O que cada saída gera
+## What each output produces
 
 ### Quaver (`.qua` / `.qp`)
 
-- **Modo:** `Keys4` ou `Keys7`. Origem 4K/7K é preservada; outras contagens (5K, 6K, 8K…) oferecem `Keys4` ou `Keys7` com mapeamento proporcional pelo centro da coluna e desempate simétrico:
+- **Mode:** `Keys4` or `Keys7`. A 4K/7K source is preserved; other counts (5K, 6K, 8K…) offer `Keys4` or `Keys7` with proportional mapping by column center and symmetric tie-breaking:
   - 7K → 4K: `[0, 0, 1, 2, 2, 3, 3]`
   - 6K → 4K: `[0, 0, 1, 2, 3, 3]`
   - 5K → 4K: `[0, 1, 2, 2, 3]`
   - 5K → 7K: `[0, 2, 3, 4, 6]`
-  - Notas que caem na mesma coluna e no mesmo instante são mescladas (hold mais longo vence); a quantidade de colisões aparece na interface.
-- **`.qua`:** YAML achatado como nos mapsets oficiais (`AudioFile`, `SongPreviewTime`, `BackgroundFile`, `Mode`, metadados, `TimingPoints`, `SliderVelocities`, `HitObjects`). Strings são sempre citadas com escape seguro. `HitObjects` usam `Lane` 1-indexada; holds levam `EndTime`.
-- **SV:** pontos de SV viram `SliderVelocities` (`StartTime`, `Multiplier`). O checkbox *Preservar SV* permite omiti-los.
-- **`.qp`:** ZIP com tudo na raiz — um `<Dificuldade>.qua` por dificuldade exportada, áudio e fundo (quando existem). Nomes de `.qua` e de mídia são desduplicados (`audio.ogg`, `audio-2.ogg`). No lote, cada chart 4K/7K mantém seu modo nativo (um `.qp` pode ter `Keys4` e `Keys7` juntos); charts de outras contagens usam o modo escolhido no painel. Áudio é obrigatório para gerar `.qp`; o `.qua` avulso funciona sem ele.
+  - Notes that land on the same column at the same instant are merged (the longest hold wins); the collision count appears in the interface.
+- **`.qua`:** flat YAML like official mapsets (`AudioFile`, `SongPreviewTime`, `BackgroundFile`, `Mode`, metadata, `TimingPoints`, `SliderVelocities`, `HitObjects`). Strings are always safely quoted and escaped. `HitObjects` use 1-indexed `Lane`; holds carry `EndTime`.
+- **SV:** SV points become `SliderVelocities` (`StartTime`, `Multiplier`). The *Preserve SV* checkbox lets you omit them.
+- **`.qp`:** a ZIP with everything at the root — one `<Difficulty>.qua` per exported difficulty, audio and background (when present). `.qua` and media names are deduplicated (`audio.ogg`, `audio-2.ogg`). In a batch, each 4K/7K chart keeps its native mode (a `.qp` can contain `Keys4` and `Keys7` together); charts of other counts use the mode selected in the panel. Audio is required to generate a `.qp`; a standalone `.qua` works without it.
 
 ### osu!mania (`.osu` / `.osz`)
 
-- **Formato v14, `Mode: 3`.** O writer mantém as colunas atuais (origem Quaver 4K/7K ou FNF 4K). `CircleSize` recebe a contagem de teclas e as coordenadas `x` seguem `floor((coluna + 0.5) * 512 / teclas)` — 4K: `64, 192, 320, 448`; 7K: `36, 109, 182, 256, 329, 402, 475`.
-- **SV — três modos** (inspirados no qua3osu):
-  - **Compensar BPM (padrão):** SVs dentro de `0,01x–10x` viram linhas verdes normais. Fora disso, o excesso é movido para um ponto de BPM sintético (ex.: BPM 120 com SV 20x → BPM 240 com SV 10x), preservando `BPM × SV`; o ponto sintético usa meter 1000 e `omit first barline` para não poluir as barlines, e as barlines são ressincronizadas na próxima medida real.
-  - **Passar SV:** BPMs e SVs originais vão direto; o osu! limita os multiplicadores a `0,01x–10x` por conta própria. SV ≤ 0 vira `0,01x` com aviso.
-  - **Ignorar SV (normalizado):** só linhas vermelhas, sem SVs.
-  - Casos extremos seguem o qua3osu: BPM 0 vira beat length `100000000000`; SV negativo/zero em modo compensado vira uma compensação de BPM `1e-6` + SV `0,01x` (com aviso para SV negativo).
-- **Offset de áudio:** aplicado a notas, holds, timing points, SVs e `PreviewTime`. O padrão é **-23 ms quando a origem é Quaver** (o Quaver mede o tempo pela onda e o osu! de ouvido, como no qua3osu); para origem FNF o padrão é **0 ms**. O campo aceita qualquer valor entre -5000 e 5000 ms.
-- **Dificuldade e mapper (opcional):** `OD` e `HP` (0–10, padrão 8) e um nome de mapper para sobrescrever o `Creator` (também usado no nome do arquivo).
-- **Metadados:** `Title`/`TitleUnicode`, `Artist`/`ArtistUnicode`, `Creator`, `Version`, `Source`, `Tags`, `PreviewTime` e `[Events]` com o fundo. Quebras de linha em metadados viram espaços; `PreviewTime` desconhecido vira `-1`; `BeatmapID: 0`, `BeatmapSetID: -1`.
-- **`.osz`:** ZIP com um `.osu` por dificuldade (`<Artista> - <Título> (<Mapper>) [<Dificuldade>].osu`) + áudio + fundo na raiz. No lote, todos os `.osu` compartilham o áudio/fundo do chart selecionado e nomes duplicados ganham `(2)`, `(3)`… Áudio é obrigatório para `.osz`; o `.osu` avulso funciona sem ele (referenciando o nome original do áudio).
+- **v14 format, `Mode: 3`.** The writer keeps the current columns (Quaver 4K/7K source or FNF 4K). `CircleSize` gets the key count and the `x` coordinates follow `floor((column + 0.5) * 512 / keys)` — 4K: `64, 192, 320, 448`; 7K: `36, 109, 182, 256, 329, 402, 475`.
+- **SV — three modes** (inspired by qua3osu):
+  - **Compensate BPM (default):** SVs within `0.01x–10x` become normal green lines. Outside that range, the excess is moved into a synthetic BPM point (e.g. BPM 120 with SV 20x → BPM 240 with SV 10x), preserving `BPM × SV`; the synthetic point uses meter 1000 and `omit first barline` to avoid polluting barlines, and barlines resync at the next real measure.
+  - **Pass SV:** original BPMs and SVs go through directly; osu! itself clamps multipliers to `0.01x–10x`. SV ≤ 0 becomes `0.01x` with a warning.
+  - **Ignore SV (normalized):** red lines only, no SVs.
+  - Extreme cases follow qua3osu: BPM 0 becomes beat length `100000000000`; negative/zero SV in compensated mode becomes a BPM compensation of `1e-6` + SV `0.01x` (with a warning for negative SV).
+- **Audio offset:** applied to notes, holds, timing points, SVs and `PreviewTime`. The default is **-23 ms when the source is Quaver** (Quaver times by waveform and osu! by ear, as in qua3osu); for FNF sources the default is **0 ms**. The field accepts any value between -5000 and 5000 ms.
+- **Difficulty and mapper (optional):** `OD` and `HP` (0–10, default 8) and a mapper name to override `Creator` (also used in the file name).
+- **Metadata:** `Title`/`TitleUnicode`, `Artist`/`ArtistUnicode`, `Creator`, `Version`, `Source`, `Tags`, `PreviewTime` and `[Events]` with the background. Line breaks in metadata become spaces; unknown `PreviewTime` becomes `-1`; `BeatmapID: 0`, `BeatmapSetID: -1`.
+- **`.osz`:** a ZIP with one `.osu` per difficulty (`<Artist> - <Title> (<Mapper>) [<Difficulty>].osu`) + audio + background at the root. In a batch, all `.osu` files share the selected chart's audio/background and duplicate names get `(2)`, `(3)`… Audio is required for `.osz`; a standalone `.osu` works without it (referencing the original audio name).
 
 ### FNF / Psych Engine (`.json` / `.zip`)
 
-- **Só 4K por lado.** Qualquer chart é adaptado para 4 colunas (mesmo mapeamento proporcional). Todas as notas vão para o lado do jogador: `noteData` 0–3 e `mustHitSection: true`.
-- **Formato `psych_v1` compatível com engines antigas.** O JSON inclui `format: "psych_v1"`, `sectionBeats` (Psych 1.0+) e `lengthInSteps` (engines antigas). Como as notas usam `0–3` com `mustHitSection: true`, a mesma convenção vale para Psych 1.0, Psych 0.6/0.7 e o FNF base, sem depender de conversão.
-- **Seções e BPM:** cada seção tem 16 steps (4 beats), exceto a última antes de uma mudança de BPM ou do fim do chart. Mudanças de BPM abrem uma nova seção com `changeBPM: true` e `bpm` atualizado, de modo que o `Conductor.mapBPMChanges()` cai no tempo esperado. Mudanças mais próximas que meio step de 1/16 são absorvidas; se a primeira era de BPM for curta demais para gerar uma seção, o BPM seguinte vira o BPM base desde o início (a seção 0 nunca fica com BPM diferente de `song.bpm`).
-- **Holds:** a duração em ms é preservada no JSON, mas o Psych renderiza o corpo em steps do BPM da seção — pequenos arredondamentos visuais são normais.
-- **Metadados extras opcionais:** o JSON inclui `artist`, `creator` e `difficulty` no objeto `song`. Engines FNF ignoram campos desconhecidos; o Chartools usa esses campos ao reler o chart (inclusive para restaurar créditos em ida e volta). Charts FNF de terceiros sem esses campos entram como `Artista: Desconhecido` / mapper `Desconhecido` e dificuldade inferida do nome do arquivo (`song-hard.json` → `Hard`, `data/song/hard.json` → `Hard`, `<slug>.json` → `Normal`).
-- **Opções:** scroll speed (0,5–10), nome da música (`song`), `player1`, `player2`, `gfVersion`, `stage` e `needsVoices`. Personagens/stage ficam salvos no `localStorage`.
-- **`.zip` (uma dificuldade):**
+- **4K per side only.** Any chart is adapted to 4 columns (same proportional mapping). All notes go to the player side: `noteData` 0–3 and `mustHitSection: true`.
+- **`psych_v1` format compatible with older engines.** The JSON includes `format: "psych_v1"`, `sectionBeats` (Psych 1.0+) and `lengthInSteps` (older engines). Because notes use `0–3` with `mustHitSection: true`, the same convention works for Psych 1.0, Psych 0.6/0.7 and base FNF without relying on conversion.
+- **Sections and BPM:** each section has 16 steps (4 beats), except the last one before a BPM change or the end of the chart. BPM changes open a new section with `changeBPM: true` and the updated `bpm`, so `Conductor.mapBPMChanges()` lands at the expected time. Changes closer than half a 1/16 step are absorbed; if the first BPM era is too short to produce a section, the next BPM becomes the base BPM from the start (section 0 never has a BPM different from `song.bpm`).
+- **Holds:** the duration in ms is preserved in the JSON, but Psych renders the body in section BPM steps — small visual rounding is normal.
+- **Optional extra metadata:** the JSON includes `artist`, `creator` and `difficulty` in the `song` object. FNF engines ignore unknown fields; Chartools uses these fields when reading the chart back (including restoring credits on round trips). Third-party FNF charts without these fields come in as `Artist: Unknown` / mapper `Unknown` and the difficulty is inferred from the file name (`song-hard.json` → `Hard`, `data/song/hard.json` → `Hard`, `<slug>.json` → `Normal`).
+- **Options:** scroll speed (0.5–10), song name (`song`), `player1`, `player2`, `gfVersion`, `stage` and `needsVoices`. Characters/stage are saved in `localStorage`.
+- **`.zip` (one difficulty):**
 
   ```text
-  data/<slug>/<slug>.json     chart (dificuldade padrão)
-  songs/<slug>/Inst.<ext>     áudio original, quando disponível
-  README.txt                  instruções de instalação e avisos
+  data/<slug>/<slug>.json     chart (default difficulty)
+  songs/<slug>/Inst.<ext>     original audio, when available
+  README.txt                  install instructions and warnings
   ```
 
-- **`.zip` (lote, todas as dificuldades):** um único ZIP com um JSON por dificuldade na mesma pasta `data/<slug>/`, compartilhando `songs/<slug>/Inst.<ext>`:
-  - a dificuldade chamada **Normal** (ou a primeira do pacote, se não houver Normal) vira `<slug>.json`, o arquivo padrão que o Psych carrega;
-  - as demais viram `<slug>-<dificuldade>.json` (ex.: `song-hard.json`, `song-easy.json`), que é exatamente o mapeamento padrão do Psych para Easy/Normal/Hard; versões customizadas como `7K Normal` viram `song-7k-normal.json`; nomes repetidos ganham `-2`, `-3`…;
-  - o `README.txt` lista cada dificuldade com seu arquivo, notas e holds, além das instruções de instalação.
-  - O `<slug>` segue a regra de `Paths.formatToSongPath()` do Psych (minúsculas, espaços e `~&;<>#` viram `-`, pontuação como `. , ' " % ? !` é removida, parênteses permanecem).
-- **Áudio:** o arquivo original é incluído sem transcodificação. O Psych desktop espera `Inst.ogg` (Ogg Vorbis); se o áudio for `.mp3`/`.wav`, o `.zip` inclui `Inst.<ext>` com aviso e o comando `ffmpeg` pronto no `README.txt`. Em `.osz`/`.qp` com `.ogg`, o caminho já sai correto.
-- **Vocais:** não são separados nem gerados. `needsVoices` vem como `false`; se você adicionar `Voices.ogg`, mude para `true` no JSON.
+- **`.zip` (batch, all difficulties):** a single ZIP with one JSON per difficulty in the same `data/<slug>/` folder, sharing `songs/<slug>/Inst.<ext>`:
+  - the difficulty named **Normal** (or the first in the package, if there is no Normal) becomes `<slug>.json`, the default file Psych loads;
+  - the others become `<slug>-<difficulty>.json` (e.g. `song-hard.json`, `song-easy.json`), which is exactly Psych's built-in Easy/Normal/Hard mapping; custom versions like `7K Normal` become `song-7k-normal.json`; duplicate names get `-2`, `-3`…;
+  - `README.txt` lists each difficulty with its file, notes and holds, plus install instructions.
+  - The `<slug>` follows Psych's `Paths.formatToSongPath()` rule (lowercase, spaces and `~&;<>#` become `-`, punctuation like `. , ' " % ? !` is removed, parentheses remain).
+- **Audio:** the original file is included without transcoding. Psych desktop expects `Inst.ogg` (Ogg Vorbis); if the audio is `.mp3`/`.wav`, the `.zip` includes `Inst.<ext>` with a warning and a ready-to-use `ffmpeg` command in `README.txt`. In `.osz`/`.qp` with `.ogg`, the path is already correct.
+- **Vocals:** they are not separated or generated. `needsVoices` comes as `false`; if you add `Voices.ogg`, change it to `true` in the JSON.
 
-## Ida e volta: o que sobrevive
+## Round trips: what survives
 
-- **Notas, holds e tempos:** preservados em qualquer ciclo de 4K (ex.: osu!mania → Quaver → FNF → osu!mania) dentro dos arredondamentos de ms/step de cada formato.
-- **BPM:** pontos de BPM redondos sobrevivem aos ciclos; mudanças muito próximas (< meio step de 1/16) podem ser absorvidas pelo FNF, e o FNF reposiciona mudanças no grid de seções (até meio step de 1/16 do BPM anterior).
-- **Colunas:** Quaver ↔ osu!mania preservam 4K/7K. Passar pelo FNF reduz para 4K (com mescla de colisões); não há como voltar a 7K automaticamente.
-- **SV:** osu!mania ↔ Quaver preservam SV (no Quaver → osu! escolha o modo desejado); em modo compensado, SVs extremos podem gerar pontos de BPM sintéticos. O FNF não tem conceito de SV, então ele é perdido ao passar por lá (o Quaver → FNF → Quaver volta sem SV, por design).
-- **Metadados:** título, artista, mapper, dificuldade, source/tags e preview sobrevivem entre os formatos do Chartools; FNF de terceiros só traz o nome da música. Fundo não é incluído no pacote FNF (não há slot padrão), então FNF → osu/Quaver sai sem fundo.
+- **Notes, holds and times:** preserved in any 4K cycle (e.g. osu!mania → Quaver → FNF → osu!mania) within each format's ms/step rounding.
+- **BPM:** round BPM points survive cycles; very close changes (< half a 1/16 step) may be absorbed by FNF, and FNF repositions changes onto the section grid (up to half a 1/16 step of the previous BPM).
+- **Columns:** Quaver ↔ osu!mania preserve 4K/7K. Passing through FNF reduces to 4K (with collision merging); there is no way to get back to 7K automatically.
+- **SV:** osu!mania ↔ Quaver preserve SV (on Quaver → osu! choose the desired mode); in compensated mode, extreme SVs may generate synthetic BPM points. FNF has no concept of SV, so it is lost when passing through there (Quaver → FNF → Quaver comes back without SV, by design).
+- **Metadata:** title, artist, mapper, difficulty, source/tags and preview survive between Chartools formats; third-party FNF only brings the song name. Background is not included in the FNF package (there is no standard slot), so FNF → osu/Quaver comes out without a background.
 
-## Limitações conhecidas
+## Known limitations
 
-- FNF: apenas 4 colunas por lado e todas as notas no player (não há modo 2 players/dueto); ChartData v2 oficial não é suportado.
-- FNF: LNs podem ser quantizados visualmente ao step da seção; o tempo de acerto continua em ms.
-- FNF: sem transcodificação de áudio (MP3/WAV → OGG) nem geração de vocais.
-- Quaver: apenas `Keys4` e `Keys7`; SV é mapeado de/para linhas verdes. O writer osu! não converte mapas Quaver com `BPMDoesNotAffectScrollVelocity: true` para o formato normalizado (os SVs são tratados como desnormalizados, o padrão do Quaver).
-- osu!mania: `CircleSize` de 1 a 18 no writer; na prática os destinos são 4K (FNF) e 4K/7K (Quaver). A assinatura de compasso do Quaver (3/4) não é preservada — o writer usa compasso 4/4 (e 1000 nos pontos sintéticos de compensação).
-- No lote multi-dificuldade, todos os charts compartilham o áudio/fundo do chart selecionado; charts de um `.osz`/`.qp` que usem mídias diferentes não são separados automaticamente.
-- Mudanças de BPM extremamente próximas (< meio step de 1/16) podem ser absorvidas pela seção seguinte.
-- Não há conversão de osu!standard/taiko/catch, storyboards, vídeos, hitsounds customizados ou samples.
-- O `.osz`/`.qp`/`.zip` inteiro é lido na memória do navegador; arquivos muito grandes dependem da RAM disponível.
+- FNF: only 4 columns per side and all notes on the player (there is no 2-player/duet mode); official ChartData v2 is not supported.
+- FNF: LNs may be visually quantized to the section step; hit time remains in ms.
+- FNF: no audio transcoding (MP3/WAV → OGG) and no vocal generation.
+- Quaver: only `Keys4` and `Keys7`; SV is mapped from/to green lines. The osu! writer does not convert Quaver maps with `BPMDoesNotAffectScrollVelocity: true` to the normalized format (SVs are treated as denormalized, Quaver's default).
+- osu!mania: `CircleSize` from 1 to 18 in the writer; in practice the targets are 4K (FNF) and 4K/7K (Quaver). Quaver's time signature (3/4) is not preserved — the writer uses 4/4 (and 1000 on synthetic compensation points).
+- In a multi-difficulty batch, all charts share the selected chart's audio/background; charts from an `.osz`/`.qp` that use different media are not split automatically.
+- Extremely close BPM changes (< half a 1/16 step) may be absorbed by the next section.
+- There is no conversion of osu!standard/taiko/catch, storyboards, videos, custom hitsounds or samples.
+- The whole `.osz`/`.qp`/`.zip` is read into browser memory; very large files depend on available RAM.
 
-## Estrutura
+## Structure
 
 ```text
-index.html               interface (HUD arcade, 3 abas de saída, biblioteca, painel MP3, demos)
-css/style.css            tema escuro com gradiente-assinatura, triângulos/halftone e acentos por formato
-js/osu.js                parser de .osu (puro, sem DOM)
-js/quaver.js             parser de .qua (YAML via js-yaml injetado)
-js/fnf.js                parser de chart FNF/Psych (objeto/texto, dificuldade)
-js/convert.js            modelo canônico + adaptação de colunas + writers .osu, .qua e FNF
-js/archive.js            leitura de ZIPs, mídia de .qp/.osz, .osz, .qp e .zip FNF
-js/audio-analysis.js     DSP do MP3: STFT, bandas, BPM, fase, picos de onset (puro, testável em Node)
-js/mp3.js                decodificação Web Audio + análise + chamada ao /api/chart
-js/app.js                estado da interface, prévia em canvas, áudio, MP3, downloads
-js/demo.js               chart de exemplo embutido
-shared/chart-gen.mjs     gerador determinístico de rascunho 4K v3 (5 perfis, taps only, acordes em kicks, padrões por energia) — usado pelo Worker e pelo dev-server
-shared/youtube.mjs       resolução InnerTube + proxy de áudio googlevideo
-shared/chart-api.mjs     validação HTTP e handler de POST /api/chart
+index.html               interface (arcade HUD, 3 output tabs, library, MP3 panel, demos)
+css/style.css            dark theme with signature gradient, triangles/halftone and per-format accents
+js/osu.js                .osu parser (pure, no DOM)
+js/quaver.js             .qua parser (YAML via injected js-yaml)
+js/fnf.js                FNF/Psych chart parser (object/text, difficulty)
+js/convert.js            canonical model + column adaptation + .osu, .qua and FNF writers
+js/archive.js            ZIP reading, .qp/.osz media, .osz, .qp and FNF .zip
+js/audio-analysis.js     MP3 DSP: STFT, bands, BPM, phase, onset peaks (pure, testable in Node)
+js/mp3.js                Web Audio decoding + analysis + call to /api/chart
+js/app.js                interface state, canvas preview, audio, MP3, downloads
+js/demo.js               built-in example chart
+shared/chart-gen.mjs     deterministic 4K draft generator v3 (5 profiles, tap-only, kick chords, energy-based patterns) — used by the Worker and dev-server
+shared/youtube.mjs       InnerTube resolution + googlevideo audio proxy
+shared/chart-api.mjs     HTTP validation and POST /api/chart handler
 cloudflare/worker.mjs    Worker: ASSETS + /api/chart + /api/youtube
 cloudflare/deploy.mjs    staging + deploy via Wrangler (workers.dev)
-assets/fonts/            Chakra Petch (700 normal/itálico), Archivo (variável) e Space Mono (WOFF2, SIL OFL)
-assets/favicon.svg       ícone da marca
+assets/fonts/            Chakra Petch (700 normal/italic), Archivo (variable) and Space Mono (WOFF2, SIL OFL)
+assets/favicon.svg       brand icon
 vendor/jszip.min.js      JSZip 3.10.1 (MIT)
 vendor/js-yaml.min.js    js-yaml 4.1.0 (MIT)
 vendor/WasmMediaEncoder.min.js  wasm-media-encoders 0.7.0 UMD (MIT)
-vendor/ogg.wasm          codificador Ogg Vorbis do wasm-media-encoders (MIT)
-fixtures/demo.osu        mesmo chart de exemplo, usado nos testes
-tests/core.test.mjs      testes de osu!mania, Quaver e FNF (saída)
-tests/reverse.test.mjs   testes dos parsers Quaver/FNF, writer osu!mania, SV/offset e rodadas completas
-tests/batch.test.mjs     testes de nomes e pacotes multi-dificuldade (.qp, .osz e .zip FNF)
-tests/audio.test.mjs     testes de BPM/offset/onsets sintéticos, gerador de rascunho (5 perfis) e API /api/chart
-tests/youtube.test.mjs   testes de parsing de URL, resolução/fallback de clientes, proxy e handlers do YouTube
-dev-server.mjs           servidor estático sem dependências + /api/chart e /api/youtube locais
+vendor/ogg.wasm          Ogg Vorbis encoder from wasm-media-encoders (MIT)
+fixtures/demo.osu        same example chart, used in tests
+tests/core.test.mjs      osu!mania, Quaver and FNF output tests
+tests/reverse.test.mjs   Quaver/FNF parser tests, osu!mania writer, SV/offset and full round trips
+tests/batch.test.mjs     file naming and multi-difficulty package tests (.qp, .osz and FNF .zip)
+tests/audio.test.mjs     synthetic BPM/offset/onset tests, draft generator (5 profiles) and /api/chart API
+tests/youtube.test.mjs   URL parsing, client resolution/fallback, proxy and YouTube handler tests
+dev-server.mjs           dependency-free static server + local /api/chart and /api/youtube
 ```
 
-Os módulos de núcleo (`osu.js`, `quaver.js`, `fnf.js`, `convert.js`, `archive.js`) não tocam no DOM e podem ser importados diretamente em Node 22+ para automações ou uma CLI futura.
+The core modules (`osu.js`, `quaver.js`, `fnf.js`, `convert.js`, `archive.js`) do not touch the DOM and can be imported directly in Node 22+ for automation or a future CLI.

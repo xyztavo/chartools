@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chartools — conversor de charts · osu!mania ⇄ Quaver ⇄ FNF</title>
-  <meta name="description" content="Chartools converte charts entre osu!mania (.osu/.osz), Quaver (.qua/.qp) e Friday Night Funkin' (Psych Engine) nos dois sentidos, direto no navegador.">
+  <title>Chartools — chart converter · osu!mania ⇄ Quaver ⇄ FNF</title>
+  <meta name="description" content="Chartools converts charts between osu!mania (.osu/.osz), Quaver (.qua/.qp) and Friday Night Funkin' (Psych Engine) in both directions, right in the browser.">
   <meta name="theme-color" content="#090a12">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/chakra-petch-700-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,64 +13,64 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Chartools — início">
+    <a class="brand" href="./" aria-label="Chartools — home">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="brand-text">
         <strong>Chartools</strong>
-        <small>charts entre osu!mania, Quaver e FNF</small>
+        <small>charts between osu!mania, Quaver and FNF</small>
       </span>
     </a>
     <div class="top-actions">
-      <span class="local-note">local · nada é enviado</span>
-      <button class="btn ghost small" id="demoBtn" type="button">Carregar exemplo</button>
+      <span class="local-note">local · nothing is uploaded</span>
+      <button class="btn ghost small" id="demoBtn" type="button">Load example</button>
     </div>
   </header>
 
   <main class="layout">
-    <aside class="library panel" aria-label="Biblioteca de arquivos">
+    <aside class="library panel" aria-label="File library">
       <div class="panel-title">
         <div>
-          <span class="eyebrow">01 / Entrada</span>
-          <h2>Biblioteca</h2>
+          <span class="eyebrow">01 / Input</span>
+          <h2>Library</h2>
         </div>
-        <span class="count" id="chartCount" title="Charts na biblioteca">0</span>
+        <span class="count" id="chartCount" title="Charts in library">0</span>
       </div>
 
-      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Adicionar charts .osu, .osz, .qua, .qp, .json ou .zip, áudio ou imagem">
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Add .osu, .osz, .qua, .qp, .json or .zip charts, audio or image">
         <div class="drop-icon" aria-hidden="true"><span></span><span></span></div>
-        <strong>Solte o chart aqui</strong>
+        <strong>Drop the chart here</strong>
         <span class="drop-sub"><code>.osu</code>/<code>.osz</code> · <code>.qua</code>/<code>.qp</code> · <code>.json</code>/<code>.zip</code></span>
-        <small>Qualquer um dos três formatos — ou clique para escolher. Áudio (.mp3/.ogg/.wav) e imagem avulsos entram no pacote.</small>
+        <small>Any of the three formats — or click to choose. Loose audio (.mp3/.ogg/.wav) and images go into the package.</small>
         <input type="file" id="fileInput" multiple hidden accept=".osu,.osz,.qua,.qp,.json,.zip,.mp3,.ogg,.wav,.jpg,.jpeg,.png,.webp,.bmp,.gif">
       </div>
 
       <div class="mp3-box" id="mp3Box">
         <div class="mp3-top">
-          <span class="eyebrow">MP3 / YouTube → rascunho 4K</span>
+          <span class="eyebrow">MP3 / YouTube → 4K draft</span>
           <span class="mp3-tag">beta</span>
         </div>
-        <p class="mp3-desc">Solte um MP3 ou cole um link do YouTube. O áudio é analisado no navegador e vira <strong>5 dificuldades</strong> de rascunho — sem LLM.</p>
+        <p class="mp3-desc">Drop an MP3 or paste a YouTube link. The audio is analyzed in the browser and becomes <strong>5 draft difficulties</strong> — no LLM.</p>
         <div class="yt-row">
-          <input id="ytUrl" type="url" inputmode="url" placeholder="Cole um link do YouTube…" autocomplete="off" spellcheck="false" aria-label="Link do YouTube">
-          <button class="mp3-regen" id="ytBtn" type="button">Usar link</button>
+          <input id="ytUrl" type="url" inputmode="url" placeholder="Paste a YouTube link…" autocomplete="off" spellcheck="false" aria-label="YouTube link">
+          <button class="mp3-regen" id="ytBtn" type="button">Use link</button>
         </div>
-        <div class="mp3-or"><span>ou envie um arquivo</span></div>
-        <div class="mp3-drop" id="mp3Drop" role="button" tabindex="0" aria-label="Enviar MP3 para gerar um rascunho de chart">
+        <div class="mp3-or"><span>or upload a file</span></div>
+        <div class="mp3-drop" id="mp3Drop" role="button" tabindex="0" aria-label="Upload an MP3 to generate a chart draft">
           <span class="mp3-drop-icon" aria-hidden="true">♪</span>
-          <span class="mp3-drop-text"><strong>Arraste um MP3</strong><small>ou clique para escolher</small></span>
+          <span class="mp3-drop-text"><strong>Drag an MP3</strong><small>or click to choose</small></span>
           <input type="file" id="mp3Input" hidden accept=".mp3,.ogg,.wav,.m4a,.flac,.aac,audio/mpeg,audio/ogg,audio/wav">
         </div>
         <div class="mp3-row">
-          <label class="mp3-field" for="mp3Density"><span>Densidade</span>
+          <label class="mp3-field" for="mp3Density"><span>Density</span>
             <select id="mp3Density">
-              <option value="beginner">Iniciante</option>
-              <option value="easy">Leve</option>
+              <option value="beginner">Beginner</option>
+              <option value="easy">Easy</option>
               <option value="normal" selected>Normal</option>
-              <option value="hard">Denso</option>
-              <option value="expert">Insano</option>
+              <option value="hard">Dense</option>
+              <option value="expert">Insane</option>
             </select>
           </label>
-          <button class="btn secondary mp3-regen" id="mp3RegenBtn" type="button" hidden title="Gera só a densidade escolhida acima">Gerar só esta</button>
+          <button class="btn secondary mp3-regen" id="mp3RegenBtn" type="button" hidden title="Generates only the density selected above">Generate only this</button>
         </div>
         <div class="mp3-status" id="mp3Status" role="status" aria-live="polite" hidden></div>
         <div class="mp3-progress" id="mp3Progress" hidden><span id="mp3ProgressBar"></span></div>
@@ -79,12 +79,12 @@
       <div class="chart-list" id="chartList" role="list"></div>
 
       <div class="library-foot">
-        <div class="asset-status" id="assetStatus">Nenhum áudio ou imagem avulso.</div>
-        <button class="btn text tiny" id="clearBtn" type="button" hidden>Limpar biblioteca</button>
+        <div class="asset-status" id="assetStatus">No loose audio or images.</div>
+        <button class="btn text tiny" id="clearBtn" type="button" hidden>Clear library</button>
       </div>
     </aside>
 
-    <section class="workspace" aria-label="Conversão">
+    <section class="workspace" aria-label="Conversion">
       <div class="empty-state panel" id="emptyState">
         <div class="hero-deck" aria-hidden="true">
           <div class="deck-card deck-osu"><span>01</span><b>osu!mania</b><small>.osu / .osz</small></div>
@@ -93,22 +93,22 @@
           <div class="deck-arrow">⇄</div>
         </div>
 
-        <span class="eyebrow">Conversão de charts · ida e volta</span>
-        <h1>Troque o formato.<br><em>Mantenha o ritmo.</em></h1>
-        <p>osu!mania, Quaver e Friday Night Funkin' na mesma mesa. Solte um chart, confira a prévia e leve para qualquer um dos outros dois jogos — nos dois sentidos, sem sair do navegador.</p>
+        <span class="eyebrow">Chart conversion · round trip</span>
+        <h1>Change the format.<br><em>Keep the rhythm.</em></h1>
+        <p>osu!mania, Quaver and Friday Night Funkin' at the same table. Drop a chart, check the preview and take it to either of the other two games — both ways, without leaving the browser.</p>
         <ol class="steps">
-          <li><b>01</b><span>Adicione um chart de osu!mania, Quaver ou FNF (e o áudio, se necessário).</span></li>
-          <li><b>02</b><span>Confira a prévia das notas e escolha um dos outros dois formatos.</span></li>
-          <li><b>03</b><span>Baixe o chart ou o pacote — com todas as dificuldades juntas, se quiser.</span></li>
+          <li><b>01</b><span>Add an osu!mania, Quaver or FNF chart (and the audio, if needed).</span></li>
+          <li><b>02</b><span>Check the note preview and choose one of the other two formats.</span></li>
+          <li><b>03</b><span>Download the chart or the package — with every difficulty together, if you want.</span></li>
         </ol>
         <div class="feature-row">
-          <span><i class="fi fi-quaver"></i>.qua / .qp com áudio e fundo</span>
-          <span><i class="fi fi-osu"></i>.osu / .osz (Windows e Linux)</span>
-          <span><i class="fi fi-fnf"></i>Chart Psych Engine + pacote .zip</span>
-          <span><i class="fi fi-ink"></i>SV, BPM variável e LNs preservados</span>
+          <span><i class="fi fi-quaver"></i>.qua / .qp with audio and background</span>
+          <span><i class="fi fi-osu"></i>.osu / .osz (Windows and Linux)</span>
+          <span><i class="fi fi-fnf"></i>Psych Engine chart + .zip package</span>
+          <span><i class="fi fi-ink"></i>SV, variable BPM and LNs preserved</span>
         </div>
         <div class="demo-row">
-          <span>Testar com</span>
+          <span>Test with</span>
           <button class="demo-chip" type="button" data-demo="osu">osu!mania</button>
           <button class="demo-chip" type="button" data-demo="quaver">Quaver</button>
           <button class="demo-chip" type="button" data-demo="fnf">FNF</button>
@@ -125,38 +125,38 @@
             <div class="chips" id="songChips"></div>
           </div>
           <div class="audio-side">
-            <span class="eyebrow">Áudio original</span>
+            <span class="eyebrow">Original audio</span>
             <div id="audioSlot" class="audio-slot"></div>
           </div>
         </section>
 
         <div class="work-grid">
-          <section class="preview-panel panel" aria-label="Prévia das notas">
+          <section class="preview-panel panel" aria-label="Note preview">
             <div class="panel-head">
               <div>
-                <span class="eyebrow">Prévia / janela de 7 s</span>
-                <h2>Mapa de notas</h2>
+                <span class="eyebrow">Preview / 7 s window</span>
+                <h2>Note map</h2>
               </div>
               <span class="target-pill" id="previewTarget" data-target="quaver">Quaver · Keys4</span>
             </div>
             <div class="canvas-wrap" id="canvasWrap">
-              <canvas id="previewCanvas" aria-label="Prévia visual das notas já adaptadas"></canvas>
+              <canvas id="previewCanvas" aria-label="Visual preview of the already adapted notes"></canvas>
             </div>
             <div class="scrub-row">
               <span id="scrubStart">0:00</span>
-              <input type="range" id="scrubber" min="0" max="1" step="100" value="0" aria-label="Posição da janela de prévia">
+              <input type="range" id="scrubber" min="0" max="1" step="100" value="0" aria-label="Preview window position">
               <span id="scrubEnd">0:07</span>
             </div>
-            <p class="hint small" id="previewCaption">Arraste para percorrer o chart já adaptado ao formato de saída.</p>
+            <p class="hint small" id="previewCaption">Drag to scrub through the chart already adapted to the output format.</p>
           </section>
 
-          <section class="convert-panel panel" aria-label="Converter">
+          <section class="convert-panel panel" aria-label="Convert">
             <div class="panel-head convert-head">
               <div>
-                <span class="eyebrow">03 / Saída</span>
-                <h2>Converter</h2>
+                <span class="eyebrow">03 / Output</span>
+                <h2>Convert</h2>
               </div>
-              <div class="target-tabs" role="tablist" aria-label="Formato de saída">
+              <div class="target-tabs" role="tablist" aria-label="Output format">
                 <button class="target-tab quaver active" id="tabQuaver" type="button" role="tab" aria-selected="true" aria-controls="paneQuaver" data-target="quaver"><span class="tab-mark">Q</span>Quaver</button>
                 <button class="target-tab fnf" id="tabFnf" type="button" role="tab" aria-selected="false" aria-controls="paneFnf" data-target="fnf"><span class="tab-mark">F</span>FNF</button>
                 <button class="target-tab osu" id="tabOsu" type="button" role="tab" aria-selected="false" aria-controls="paneOsu" data-target="osu"><span class="tab-mark">O</span>osu!mania</button>
@@ -164,48 +164,48 @@
             </div>
 
             <div class="pane" id="paneQuaver" role="tabpanel" aria-labelledby="tabQuaver">
-              <p class="pane-lede">Gera um chart <code>.qua</code> (YAML) e, com áudio, empacota tudo em um <code>.qp</code> com áudio e fundo — no mesmo formato dos mapsets oficiais. Funciona a partir de osu!mania ou FNF.</p>
+              <p class="pane-lede">Generates a <code>.qua</code> chart (YAML) and, with audio, packs everything into a <code>.qp</code> with audio and background — in the same format as official mapsets. Works from osu!mania or FNF.</p>
 
               <label class="check-row batch-row" id="quaverBatchRow" hidden>
                 <input type="checkbox" id="quaverAll" checked>
-                <span><strong>Exportar todas as dificuldades <span class="batch-count" id="quaverBatchCount"></span></strong><small id="quaverBatchHint">Gera um único .qp com todas as dificuldades do pacote + áudio + fundo.</small></span>
+                <span><strong>Export all difficulties <span class="batch-count" id="quaverBatchCount"></span></strong><small id="quaverBatchHint">Generates a single .qp with every difficulty in the package + audio + background.</small></span>
               </label>
 
               <div class="field-group">
-                <span class="field-label">Modo de teclas</span>
+                <span class="field-label">Key mode</span>
                 <div class="mode-row" id="quaverModeRow"></div>
                 <p class="hint small" id="quaverModeHint"></p>
               </div>
 
               <label class="check-row">
                 <input type="checkbox" id="quaverSv" checked>
-                <span><strong>Preservar SV</strong><small>Converte linhas verdes do osu! em <code>SliderVelocities</code> do Quaver.</small></span>
+                <span><strong>Preserve SV</strong><small>Converts osu! green lines into Quaver <code>SliderVelocities</code>.</small></span>
               </label>
 
               <div class="info-box" id="quaverAssetHint"></div>
 
               <div class="actions">
                 <button class="btn primary quaver" id="btnQp" type="button">
-                  <span class="btn-main">Baixar .qp</span>
-                  <span class="btn-sub">chart + áudio + fundo</span>
+                  <span class="btn-main">Download .qp</span>
+                  <span class="btn-sub">chart + audio + background</span>
                 </button>
                 <button class="btn secondary" id="btnQua" type="button">
-                  <span class="btn-main">Só .qua</span>
-                  <span class="btn-sub">arquivo do chart</span>
+                  <span class="btn-main">Only .qua</span>
+                  <span class="btn-sub">chart file</span>
                 </button>
                 <button class="btn ghost send-quaver" id="btnSendQuaver" type="button">
-                  <span class="btn-main">Testar no Quaver Web ↗</span>
-                  <span class="btn-sub">gera o .qp e abre direto no player, sem baixar</span>
+                  <span class="btn-main">Test in Quaver Web ↗</span>
+                  <span class="btn-sub">generates the .qp and opens it directly in the player, without downloading</span>
                 </button>
               </div>
             </div>
 
             <div class="pane" id="paneFnf" role="tabpanel" aria-labelledby="tabFnf" hidden>
-              <p class="pane-lede">Chart 4K no formato do Psych Engine (compatível também com versões legadas). Funciona a partir de osu!mania ou Quaver; todas as notas vão para o lado do jogador.</p>
+              <p class="pane-lede">4K chart in Psych Engine format (also compatible with legacy versions). Works from osu!mania or Quaver; all notes go to the player side.</p>
 
               <label class="check-row batch-row" id="fnfBatchRow" hidden>
                 <input type="checkbox" id="fnfAll" checked>
-                <span><strong>Exportar todas as dificuldades <span class="batch-count" id="fnfBatchCount"></span></strong><small id="fnfBatchHint">Gera um único .zip com todas as dificuldades do pacote + Inst + README.</small></span>
+                <span><strong>Export all difficulties <span class="batch-count" id="fnfBatchCount"></span></strong><small id="fnfBatchHint">Generates a single .zip with every difficulty in the package + Inst + README.</small></span>
               </label>
 
               <div class="info-box" id="fnfAdaptHint"></div>
@@ -216,13 +216,13 @@
                   <input id="fnfSpeed" type="number" inputmode="decimal" min="0.5" max="10" step="0.1" value="2">
                 </label>
                 <label class="field field-wide">
-                  <span>Nome da música <small>(song)</small></span>
+                  <span>Song name <small>(song)</small></span>
                   <input id="fnfSongName" type="text" maxlength="80" autocomplete="off" spellcheck="false">
                 </label>
               </div>
 
               <details class="advanced">
-                <summary>Personagens e cenário <span>opcional</span></summary>
+                <summary>Characters and stage <span>optional</span></summary>
                 <div class="form-grid two">
                   <label class="field"><span>Player 1 (BF)</span><input id="fnfPlayer1" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
                   <label class="field"><span>Player 2</span><input id="fnfPlayer2" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
@@ -233,59 +233,59 @@
 
               <label class="check-row">
                 <input type="checkbox" id="fnfVoices">
-                <span><strong>Precisa de Voices</strong><small>Marca <code>needsVoices: true</code>. O pacote não inclui vocais separados.</small></span>
+                <span><strong>Needs Voices</strong><small>Sets <code>needsVoices: true</code>. The package does not include separate vocals.</small></span>
               </label>
 
               <div class="info-box" id="fnfAssetHint"></div>
 
               <div class="actions">
                 <button class="btn primary fnf" id="btnFnfZip" type="button">
-                  <span class="btn-main">Baixar pacote .zip</span>
+                  <span class="btn-main">Download .zip package</span>
                   <span class="btn-sub">chart + Inst + README</span>
                 </button>
                 <button class="btn secondary" id="btnFnfJson" type="button">
-                  <span class="btn-main">Só chart .json</span>
-                  <span class="btn-sub">para Psych Engine</span>
+                  <span class="btn-main">Only chart .json</span>
+                  <span class="btn-sub">for Psych Engine</span>
                 </button>
               </div>
             </div>
 
             <div class="pane" id="paneOsu" role="tabpanel" aria-labelledby="tabOsu" hidden>
-              <p class="pane-lede">Gera um beatmap <code>.osu</code> (formato v14, <code>Mode: 3</code>) e, com áudio, empacota tudo em um <code>.osz</code> com áudio e fundo. Funciona a partir de Quaver ou FNF.</p>
+              <p class="pane-lede">Generates a <code>.osu</code> beatmap (v14 format, <code>Mode: 3</code>) and, with audio, packs everything into an <code>.osz</code> with audio and background. Works from Quaver or FNF.</p>
 
               <label class="check-row batch-row" id="osuBatchRow" hidden>
                 <input type="checkbox" id="osuAll" checked>
-                <span><strong>Exportar todas as dificuldades <span class="batch-count" id="osuBatchCount"></span></strong><small id="osuBatchHint">Gera um único .osz com todas as dificuldades do pacote + áudio + fundo.</small></span>
+                <span><strong>Export all difficulties <span class="batch-count" id="osuBatchCount"></span></strong><small id="osuBatchHint">Generates a single .osz with every difficulty in the package + audio + background.</small></span>
               </label>
 
               <div class="field-group">
-                <span class="field-label">Modo de teclas</span>
+                <span class="field-label">Key mode</span>
                 <div class="mode-row" id="osuModeRow"></div>
                 <p class="hint small" id="osuModeHint"></p>
               </div>
 
               <div class="form-grid osu-settings">
                 <label class="field">
-                  <span>Offset de áudio (ms)</span>
-                  <input id="osuOffset" type="number" inputmode="decimal" step="1" value="0" title="Somado ao tempo de todas as notas, holds e timing points">
+                  <span>Audio offset (ms)</span>
+                  <input id="osuOffset" type="number" inputmode="decimal" step="1" value="0" title="Added to the time of all notes, holds and timing points">
                 </label>
                 <label class="field">
-                  <span>Conversão de SV</span>
+                  <span>SV conversion</span>
                   <select id="osuSvMode">
-                    <option value="bpm">Compensar BPM (recomendado)</option>
-                    <option value="sv">Passar SV (osu limita 0,01–10x)</option>
-                    <option value="nsv">Ignorar SV (normalizado)</option>
+                    <option value="bpm">Compensate BPM (recommended)</option>
+                    <option value="sv">Pass SV (osu limits 0.01–10x)</option>
+                    <option value="nsv">Ignore SV (normalized)</option>
                   </select>
                 </label>
               </div>
               <p class="hint small" id="osuSettingsHint"></p>
 
               <details class="advanced">
-                <summary>Dificuldade e mapper <span>opcional</span></summary>
+                <summary>Difficulty and mapper <span>optional</span></summary>
                 <div class="form-grid two">
                   <label class="field"><span>OD (0–10)</span><input id="osuOd" type="number" inputmode="decimal" min="0" max="10" step="0.1" value="8"></label>
                   <label class="field"><span>HP (0–10)</span><input id="osuHp" type="number" inputmode="decimal" min="0" max="10" step="0.1" value="8"></label>
-                  <label class="field field-wide"><span>Mapper (creator)</span><input id="osuCreator" type="text" maxlength="60" placeholder="manter o original" autocomplete="off" spellcheck="false"></label>
+                  <label class="field field-wide"><span>Mapper (creator)</span><input id="osuCreator" type="text" maxlength="60" placeholder="keep the original" autocomplete="off" spellcheck="false"></label>
                 </div>
               </details>
 
@@ -293,12 +293,12 @@
 
               <div class="actions">
                 <button class="btn primary osu" id="btnOsz" type="button">
-                  <span class="btn-main">Baixar .osz</span>
-                  <span class="btn-sub">beatmap + áudio + fundo</span>
+                  <span class="btn-main">Download .osz</span>
+                  <span class="btn-sub">beatmap + audio + background</span>
                 </button>
                 <button class="btn secondary" id="btnOsu" type="button">
-                  <span class="btn-main">Só .osu</span>
-                  <span class="btn-sub">arquivo do beatmap</span>
+                  <span class="btn-main">Only .osu</span>
+                  <span class="btn-sub">beatmap file</span>
                 </button>
               </div>
             </div>
@@ -309,7 +309,7 @@
                 <strong id="resultName"></strong>
                 <span id="resultMeta"></span>
               </div>
-              <button class="btn ghost small" id="resultAgain" type="button">Baixar de novo</button>
+              <button class="btn ghost small" id="resultAgain" type="button">Download again</button>
             </div>
           </section>
         </div>
@@ -318,7 +318,7 @@
   </main>
 
   <footer class="site-foot">
-    <span>Chartools · conversor local de charts — sem contas, sem upload.</span>
+    <span>Chartools · local chart converter — no accounts, no upload.</span>
     <span>osu!mania ⇄ Quaver ⇄ Friday Night Funkin'</span>
   </footer>
 

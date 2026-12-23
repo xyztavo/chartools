@@ -25,7 +25,7 @@ export function runChartPayload(payload) {
       return { status: err.status || 400, body: { error: err.message } };
     }
     console.error('[Chartools API]', err);
-    return { status: 500, body: { error: 'Falha interna ao gerar o rascunho.' } };
+    return { status: 500, body: { error: 'Internal error while generating the draft.' } };
   }
 }
 
@@ -36,22 +36,22 @@ export async function handleChartApi(request) {
   }
   const declared = Number(request.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > CHART_API_MAX_BYTES) {
-    return json(413, { error: 'Payload muito grande (máx. 512 KB).' });
+    return json(413, { error: 'Payload too large (max 512 KB).' });
   }
   let text;
   try {
     text = await request.text();
   } catch {
-    return json(400, { error: 'Não foi possível ler o corpo da requisição.' });
+    return json(400, { error: 'Could not read the request body.' });
   }
   if (text.length > CHART_API_MAX_BYTES) {
-    return json(413, { error: 'Payload muito grande (máx. 512 KB).' });
+    return json(413, { error: 'Payload too large (max 512 KB).' });
   }
   let payload;
   try {
     payload = JSON.parse(text);
   } catch {
-    return json(400, { error: 'JSON inválido.' });
+    return json(400, { error: 'Invalid JSON.' });
   }
   const result = runChartPayload(payload);
   return json(result.status, result.body);

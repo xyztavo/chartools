@@ -80,10 +80,10 @@ test('analyzeMono detects BPM, beat phase and onsets on synthetic drum tracks', 
 });
 
 test('analyzeMono rejects short, empty or wrong-rate input', async () => {
-  await assert.rejects(() => analyzeMono(new Float32Array(0), ANALYSIS_SAMPLE_RATE), /curto demais/);
-  await assert.rejects(() => analyzeMono(new Float32Array(500), ANALYSIS_SAMPLE_RATE), /curto demais/);
-  await assert.rejects(() => analyzeMono([1, 2, 3], ANALYSIS_SAMPLE_RATE), /inválidas/);
-  await assert.rejects(() => analyzeMono(new Float32Array(44100 * 3), 44100), /Taxa de amostragem/);
+  await assert.rejects(() => analyzeMono(new Float32Array(0), ANALYSIS_SAMPLE_RATE), /too short/);
+  await assert.rejects(() => analyzeMono(new Float32Array(500), ANALYSIS_SAMPLE_RATE), /too short/);
+  await assert.rejects(() => analyzeMono([1, 2, 3], ANALYSIS_SAMPLE_RATE), /Invalid audio samples/);
+  await assert.rejects(() => analyzeMono(new Float32Array(44100 * 3), 44100), /Unsupported sample rate/);
 });
 
 test('downmixAndResample mixes stereo and downsamples to 11025 Hz', () => {
@@ -177,7 +177,7 @@ test('generateChartFromFeatures builds deterministic 4K drafts with density prof
     assert.equal(meta.noteCount, chart.notes.length);
     assert.equal(chart.stats.noteCount, chart.notes.length);
     assert.equal(chart.stats.lnCount, 0);
-    assert.equal(chart.version, `Rascunho 4K · ${meta.densityLabel}`);
+    assert.equal(chart.version, `4K Draft · ${meta.densityLabel}`);
     assert.equal(chart.audioFilename, 'audio.mp3');
 
     // Lane distribution should not collapse onto a single key.
@@ -253,12 +253,12 @@ test('generateChartFromFeatures fallback, offsets and validation', () => {
   assert.ok(classifyPrimary({ kick: 0.1, snare: 0.2, high: 0.2, mid: 0.8 }) === 'mid');
 
   const base = { bpm: 120, offsetMs: 0, durationMs: 10000, density: 'normal', onsets: [{ t: 0, strength: 1, kick: 1, snare: 0.2, high: 0.2, mid: 0.2 }] };
-  assert.throws(() => generateChartFromFeatures({ ...base, density: 'ultra' }), err => err instanceof ChartGenerationError && /Densidade/.test(err.message) && err.status === 400);
-  assert.throws(() => generateChartFromFeatures({ ...base, bpm: 10 }), /BPM inválido/);
-  assert.throws(() => generateChartFromFeatures({ ...base, onsets: [] }), /Nenhum onset/);
-  assert.throws(() => generateChartFromFeatures({ ...base, onsets: 'nope' }), /onsets ausente/);
-  assert.throws(() => generateChartFromFeatures(null), /Payload inválido/);
-  assert.throws(() => generateChartFromFeatures({ ...base, onsets: new Array(8001).fill({ t: 1000 }) }), /Onsets demais/);
+  assert.throws(() => generateChartFromFeatures({ ...base, density: 'ultra' }), err => err instanceof ChartGenerationError && /Invalid density/.test(err.message) && err.status === 400);
+  assert.throws(() => generateChartFromFeatures({ ...base, bpm: 10 }), /Invalid BPM/);
+  assert.throws(() => generateChartFromFeatures({ ...base, onsets: [] }), /No onsets/);
+  assert.throws(() => generateChartFromFeatures({ ...base, onsets: 'nope' }), /Missing onsets/);
+  assert.throws(() => generateChartFromFeatures(null), /Invalid payload/);
+  assert.throws(() => generateChartFromFeatures({ ...base, onsets: new Array(8001).fill({ t: 1000 }) }), /Too many onsets/);
 
   // Non-finite / negative onsets are sanitized away; at least one valid remains.
   const dirty = generateChartFromFeatures({ ...base, onsets: [{ t: NaN }, { t: -5 }, null, { t: 500, strength: 0.9, kick: 0.8 }] });
@@ -267,11 +267,11 @@ test('generateChartFromFeatures fallback, offsets and validation', () => {
 
 test('generateChartsFromFeatures builds the full five-difficulty set in one call', () => {
   assert.deepEqual([...DRAFT_DENSITIES], ['beginner', 'easy', 'normal', 'hard', 'expert']);
-  assert.deepEqual(DRAFT_DENSITIES.map(d => DRAFT_PROFILES[d].label), ['Iniciante', 'Leve', 'Normal', 'Denso', 'Insano']);
+  assert.deepEqual(DRAFT_DENSITIES.map(d => DRAFT_PROFILES[d].label), ['Beginner', 'Easy', 'Normal', 'Dense', 'Insane']);
 
   const payload = makeDynamicOnsets();
   const beats = 16 * 4;
-  const set = generateChartsFromFeatures({ ...payload, title: 'Set Test', artist: 'DJ Test', creator: 'Chartools YouTube', source: 'Gerado de YouTube', densities: [...DRAFT_DENSITIES] });
+  const set = generateChartsFromFeatures({ ...payload, title: 'Set Test', artist: 'DJ Test', creator: 'Chartools YouTube', source: 'Generated from YouTube', densities: [...DRAFT_DENSITIES] });
   assert.equal(set.charts.length, 5);
   assert.deepEqual(set.meta.densities, [...DRAFT_DENSITIES]);
   assert.equal(set.meta.count, 5);
@@ -299,10 +299,10 @@ test('generateChartsFromFeatures builds the full five-difficulty set in one call
     const profile = DRAFT_PROFILES[DRAFT_DENSITIES[i]];
     assert.equal(chart.artist, 'DJ Test');
     assert.equal(chart.creator, 'Chartools YouTube');
-    assert.equal(chart.source, 'Gerado de YouTube');
+    assert.equal(chart.source, 'Generated from YouTube');
     assert.equal(chart.title, 'Set Test');
     assert.equal(chart.keyCount, 4);
-    assert.equal(chart.version, `Rascunho 4K · ${meta.densityLabel}`);
+    assert.equal(chart.version, `4K Draft · ${meta.densityLabel}`);
     assert.ok(chart.notes.every(n => n.lane >= 0 && n.lane <= 3));
     assert.ok(chart.notes.every(n => n.end === n.start), `${meta.densityLabel}: tap-only`);
     assert.equal(chart.stats.lnCount, 0);
@@ -329,24 +329,24 @@ test('generateChartsFromFeatures builds the full five-difficulty set in one call
   const normal = set.charts[2];
   const hard = set.charts[3];
   const expert = set.charts[4];
-  assert.ok(chordSizes(beginner.chart).double > 0, 'Iniciante doubles its kicks');
-  assert.equal(chordSizes(beginner.chart).triple, 0, 'Iniciante has no triples');
-  assert.equal(chordSizes(easy.chart).triple, 0, 'Leve has no triples');
+  assert.ok(chordSizes(beginner.chart).double > 0, 'Beginner doubles its kicks');
+  assert.equal(chordSizes(beginner.chart).triple, 0, 'Beginner has no triples');
+  assert.equal(chordSizes(easy.chart).triple, 0, 'Easy has no triples');
   assert.ok(chordSizes(normal.chart).triple > 0, 'Normal already has some triples');
   assert.ok(chordSizes(hard.chart).triple >= chordSizes(normal.chart).triple);
   assert.ok(chordSizes(expert.chart).triple >= chordSizes(normal.chart).triple);
-  assert.ok(expert.meta.chordCount > easy.meta.chordCount, 'Insano has more chords than Leve');
+  assert.ok(expert.meta.chordCount > easy.meta.chordCount, 'Insane has more chords than Easy');
   assert.ok(expert.meta.noteCount > hard.meta.noteCount);
   assert.equal(expert.meta.fallback, false);
   // Expert's 16th-heavy chart must actually use 16th positions.
   const expertStarts = new Set(expert.chart.notes.map(n => n.start));
-  assert.ok(expertStarts.size > beats * 2.5, 'Insano should use more than 8th-note positions');
+  assert.ok(expertStarts.size > beats * 2.5, 'Insane should use more than 8th-note positions');
 
   // Duplicate densities are ignored, invalid ones rejected; single-density payloads still work.
   assert.equal(generateChartsFromFeatures({ ...payload, densities: ['easy', 'easy'] }).charts.length, 1);
-  assert.throws(() => generateChartsFromFeatures({ ...payload, densities: ['ultra'] }), /Densidade inválida/);
-  assert.throws(() => generateChartsFromFeatures({ ...payload, densities: [] }), /Lista de densidades/);
-  assert.throws(() => generateChartsFromFeatures({ ...payload, densities: new Array(9).fill('easy') }), /Lista de densidades/);
+  assert.throws(() => generateChartsFromFeatures({ ...payload, densities: ['ultra'] }), /Invalid density/);
+  assert.throws(() => generateChartsFromFeatures({ ...payload, densities: [] }), /Invalid density list/);
+  assert.throws(() => generateChartsFromFeatures({ ...payload, densities: new Array(9).fill('easy') }), /Invalid density list/);
   assert.equal(generateChartsFromFeatures({ ...payload, density: 'normal' }).charts, undefined);
 });
 
@@ -410,13 +410,13 @@ test('kicks become doubles; triples only appear on strong kicks on heavy beats',
     assert.equal(triples, meta.kickTriples, `${density}: triple count matches metadata`);
   }
 
-  assert.equal(set.charts[0].meta.kickTriples, 0, 'Iniciante has no triples');
-  assert.equal(set.charts[1].meta.kickTriples, 0, 'Leve has no triples');
+  assert.equal(set.charts[0].meta.kickTriples, 0, 'Beginner has no triples');
+  assert.equal(set.charts[1].meta.kickTriples, 0, 'Easy has no triples');
   assert.ok(set.charts[2].meta.kickTriples > 0, 'Normal adds triples on its strongest downbeat kicks');
   assert.ok(set.charts[3].meta.kickTriples >= set.charts[2].meta.kickTriples);
   assert.ok(set.charts[4].meta.kickTriples >= set.charts[2].meta.kickTriples);
-  assert.ok(set.charts[4].meta.kickTriples <= 24, 'at most two triples per bar at Insano (one per heavy beat)');
-  assert.ok(set.charts[4].meta.kickDoubles > 0, 'Insano still keeps doubles between the triples');
+  assert.ok(set.charts[4].meta.kickTriples <= 24, 'at most two triples per bar at Insane (one per heavy beat)');
+  assert.ok(set.charts[4].meta.kickDoubles > 0, 'Insane still keeps doubles between the triples');
 });
 
 test('stair runs stay short (max 4) and break with jumps and jacks like reference charts', () => {
@@ -506,7 +506,7 @@ test('chart API validates method, body size and JSON; valid POST returns a draft
 
   const badJson = await handleChartApi(new Request('https://example.test/api/chart', { method: 'POST', body: '{oops' }));
   assert.equal(badJson.status, 400);
-  assert.match((await badJson.json()).error, /JSON inválido/);
+  assert.match((await badJson.json()).error, /Invalid JSON/);
 
   const tooBig = await handleChartApi(new Request('https://example.test/api/chart', {
     method: 'POST',
@@ -517,7 +517,7 @@ test('chart API validates method, body size and JSON; valid POST returns a draft
 
   const badPayload = runChartPayload({ density: 'normal', bpm: 120, onsets: [] });
   assert.equal(badPayload.status, 400);
-  assert.match(badPayload.body.error, /Nenhum onset/);
+  assert.match(badPayload.body.error, /No onsets/);
 
   const multiRes = await handleChartApi(new Request('https://example.test/api/chart', {
     method: 'POST',

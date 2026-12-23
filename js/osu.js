@@ -72,7 +72,7 @@ function parseNumber(value, fallback = NaN) {
  */
 export function parseOsu(text) {
   if (typeof text !== 'string' || !text.trim()) {
-    throw new OsuParseError('EMPTY_FILE', 'O arquivo .osu está vazio.');
+    throw new OsuParseError('EMPTY_FILE', 'The .osu file is empty.');
   }
 
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
@@ -127,7 +127,7 @@ export function parseOsu(text) {
   if (parseInteger(modeRaw) !== 3) {
     throw new OsuParseError(
       'NOT_MANIA',
-      'Este arquivo não é um beatmap osu!mania (Mode diferente de 3).'
+      'This file is not an osu!mania beatmap (Mode other than 3).'
     );
   }
 
@@ -204,7 +204,7 @@ export function parseOsu(text) {
   notes.sort((a, b) => a.start - b.start || a.lane - b.lane || a.end - b.end);
 
   if (!notes.length) {
-    throw new OsuParseError('NO_NOTES', 'Nenhuma nota foi encontrada em [HitObjects].');
+    throw new OsuParseError('NO_NOTES', 'No notes were found in [HitObjects].');
   }
 
   const noteCount = notes.length;
@@ -212,8 +212,8 @@ export function parseOsu(text) {
   const firstTime = notes[0].start;
   const lastTime = notes.reduce((max, note) => Math.max(max, note.end), 0);
 
-  const title = metadata.get('Title') || metadata.get('TitleUnicode') || 'Sem título';
-  const artist = metadata.get('Artist') || metadata.get('ArtistUnicode') || 'Artista desconhecido';
+  const title = metadata.get('Title') || metadata.get('TitleUnicode') || 'Untitled';
+  const artist = metadata.get('Artist') || metadata.get('ArtistUnicode') || 'Unknown artist';
   const previewTimeRaw = parseNumber(generalRaw.get('PreviewTime'), -1);
 
   return {
@@ -221,7 +221,7 @@ export function parseOsu(text) {
     titleUnicode: metadata.get('TitleUnicode') || '',
     artist,
     artistUnicode: metadata.get('ArtistUnicode') || '',
-    creator: metadata.get('Creator') || 'Desconhecido',
+    creator: metadata.get('Creator') || 'Unknown',
     version: metadata.get('Version') || 'Normal',
     source: metadata.get('Source') || '',
     tags: metadata.get('Tags') || '',

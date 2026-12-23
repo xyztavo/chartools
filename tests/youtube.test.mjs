@@ -118,7 +118,7 @@ test('resolveYouTubeAudio handles webm-only, cipher-only, live and error respons
   }));
   await assert.rejects(
     () => withMockedFetch(async () => new Response(cipherBody, { status: 200 }), () => resolveYouTubeAudio('dQw4w9WgXcQ')),
-    err => err instanceof YouTubeError && err.status === 502 && /decifra/.test(err.message)
+    err => err instanceof YouTubeError && err.status === 502 && /signature deciphering/.test(err.message)
   );
 
   // Live streams are rejected with 422 without trying other clients.
@@ -132,7 +132,7 @@ test('resolveYouTubeAudio handles webm-only, cipher-only, live and error respons
   const unavailableBody = JSON.stringify({ playabilityStatus: { status: 'ERROR', reason: 'Video unavailable' } });
   await assert.rejects(
     () => withMockedFetch(async () => new Response(unavailableBody, { status: 200 }), () => resolveYouTubeAudio('dQw4w9WgXcQ')),
-    err => err instanceof YouTubeError && err.status === 422 && /indisponível/.test(err.message)
+    err => err instanceof YouTubeError && err.status === 422 && /unavailable/.test(err.message)
   );
 
   // Invalid links never hit the network.
@@ -228,7 +228,7 @@ test('resolveYouTubeAudio reports bot checks clearly when every client is challe
   let calls = 0;
   await assert.rejects(
     () => withMockedFetch(async () => { calls++; return new Response(botBody, { status: 200 }); }, () => resolveYouTubeAudio('dQw4w9WgXcQ')),
-    err => err instanceof YouTubeError && err.status === 502 && /não liberou o áudio/.test(err.message) && /not a bot/.test(err.message)
+    err => err instanceof YouTubeError && err.status === 502 && /did not release audio/.test(err.message) && /not a bot/.test(err.message)
   );
   assert.ok(calls >= 2, `expected fallback across clients, got ${calls} request(s)`);
 });
@@ -244,7 +244,7 @@ test('YouTube HTTP handlers validate methods, JSON and proxy hosts', async () =>
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: 'https://example.com/nope' })
   }));
   assert.equal(badLink.status, 400);
-  assert.match((await badLink.json()).error, /Link do YouTube inválido/);
+  assert.match((await badLink.json()).error, /Invalid YouTube link/);
 
   const resolveOk = await withMockedFetch(async () => new Response(JSON.stringify(fakePlayerResponse()), { status: 200 }), () =>
     handleYouTubeResolve(new Request('https://example.test/api/youtube', {
@@ -307,7 +307,7 @@ test('YouTube HTTP handlers validate methods, JSON and proxy hosts', async () =>
     handleYouTubeAudioProxy(new Request('https://example.test/api/youtube/audio?u=' + encodeURIComponent(target)))
   );
   assert.equal(failingProxy.status, 502);
-  assert.match((await failingProxy.json()).error, /recusou o download/);
+  assert.match((await failingProxy.json()).error, /refused the audio download/);
 });
 
 test('YouTube thumbnail proxy validates input and falls back from maxres to hqdefault', async () => {
@@ -315,7 +315,7 @@ test('YouTube thumbnail proxy validates input and falls back from maxres to hqde
   assert.equal(post.status, 405);
   const bad = await handleYouTubeThumbnail(new Request('https://example.test/api/youtube/thumbnail?id=nope'));
   assert.equal(bad.status, 400);
-  assert.match((await bad.json()).error, /ID de vídeo inválido/);
+  assert.match((await bad.json()).error, /Invalid video ID/);
 
   const requested = [];
   const big = new Uint8Array(2048);
@@ -356,5 +356,5 @@ test('YouTube thumbnail proxy validates input and falls back from maxres to hqde
     handleYouTubeThumbnail(new Request('https://example.test/api/youtube/thumbnail?id=dQw4w9WgXcQ'))
   );
   assert.equal(none.status, 404);
-  assert.match((await none.json()).error, /Thumbnail não encontrada/);
+  assert.match((await none.json()).error, /Thumbnail not found/);
 });

@@ -448,8 +448,8 @@ export function buildFnfChart(chart, options = {}) {
     gfVersion,
     stage,
     // Optional credits kept by Chartools for round-trips; FNF engines ignore them.
-    artist: cleanText(chart.artist, 'Desconhecido'),
-    creator: cleanText(chart.creator, 'Desconhecido'),
+    artist: cleanText(chart.artist, 'Unknown'),
+    creator: cleanText(chart.creator, 'Unknown'),
     difficulty: cleanText(chart.version, 'Normal'),
     // Modern Psych format. Notes still use 0-3 + mustHitSection=true (player in
     // both the old and new conventions), so older engines can read it as-is.
@@ -585,10 +585,10 @@ function buildOsuTimingEntries(timingPoints, svPoints, svMode, endTime, warnings
 
   if (svMode === 'sv') {
     if (firstNegative) {
-      warnings.push(`SV negativo em ${num(firstNegative.time, 3)} ms não existe no osu!; será limitado a 0,01x.`);
+      warnings.push(`Negative SV at ${num(firstNegative.time, 3)} ms does not exist in osu!; it will be clamped to 0.01x.`);
     }
     if (firstZero) {
-      warnings.push(`SV igual a 0 em ${num(firstZero.time, 3)} ms será limitado a 0,01x.`);
+      warnings.push(`SV equal to 0 at ${num(firstZero.time, 3)} ms will be clamped to 0.01x.`);
     }
     const entries = reds.map(tp => osuRedEntry(tp.time, tp.bpm, tp.meter))
       .concat(svs.map(sv => { const entry = osuGreenEntry(sv.time, sv.multiplier); entry.meter = 4; return entry; }));
@@ -598,7 +598,7 @@ function buildOsuTimingEntries(timingPoints, svPoints, svMode, endTime, warnings
 
   // ---- compensated ('bpm') mode ----
   if (firstNegative) {
-    warnings.push(`SV negativo em ${num(firstNegative.time, 3)} ms não existe no osu!; será tratado como velocidade quase parada (0,01x).`);
+    warnings.push(`Negative SV at ${num(firstNegative.time, 3)} ms does not exist in osu!; it will be treated as almost-stop speed (0.01x).`);
   }
 
   let entries = [];
@@ -724,9 +724,9 @@ export function buildOsuBeatmap(chart, options = {}) {
 
   const title = osuClean(options.title ?? chart.title, 'Untitled');
   const titleUnicode = osuClean(options.titleUnicode ?? chart.titleUnicode ?? title, title);
-  const artist = osuClean(options.artist ?? chart.artist, 'Artista desconhecido');
+  const artist = osuClean(options.artist ?? chart.artist, 'Unknown artist');
   const artistUnicode = osuClean(options.artistUnicode ?? chart.artistUnicode ?? artist, artist);
-  const creator = osuClean(options.creator ?? chart.creator, 'Desconhecido');
+  const creator = osuClean(options.creator ?? chart.creator, 'Unknown');
   const version = osuClean(options.version ?? chart.version, 'Normal');
   const source = osuClean(chart.source, '');
   const tags = osuClean(chart.tags, '');

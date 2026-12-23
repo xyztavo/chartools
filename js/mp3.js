@@ -22,12 +22,12 @@ export function titleFromAudioFileName(name) {
     .replace(/[_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return base || 'Faixa sem título';
+  return base || 'Untitled track';
 }
 
 function decodeError(err) {
   const text = String((err && (err.message || err.name)) || err || '');
-  return new Error('Não foi possível decodificar este áudio no navegador' + (text ? ` (${text})` : '') + '. Tente um MP3/OGG/WAV válido.');
+  return new Error('Could not decode this audio in the browser' + (text ? ` (${text})` : '') + '. Try a valid MP3/OGG/WAV.');
 }
 
 /**
@@ -35,21 +35,21 @@ function decodeError(err) {
  * OfflineAudioContext does not need user gesture or audio output.
  */
 export async function decodeAudioFileForAnalysis(file, onProgress) {
-  if (!file) throw new Error('Nenhum arquivo de áudio.');
+  if (!file) throw new Error('No audio file.');
   if (file.size > AUDIO_FILE_LIMIT_BYTES) {
-    throw new Error('Áudio muito grande para o teste (máximo de 40 MB).');
+    throw new Error('Audio is too large for testing (max 40 MB).');
   }
   let bytes;
   try {
     bytes = await file.arrayBuffer();
   } catch {
-    throw new Error('Não foi possível ler o arquivo de áudio.');
+    throw new Error('Could not read the audio file.');
   }
 
   if (onProgress) onProgress(0.03);
   const AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!AudioCtx) {
-    throw new Error('Este navegador não suporta decodificação de áudio (OfflineAudioContext indisponível).');
+    throw new Error('This browser does not support audio decoding (OfflineAudioContext unavailable).');
   }
 
   let audioBuffer;
@@ -60,7 +60,7 @@ export async function decodeAudioFileForAnalysis(file, onProgress) {
   } catch (err) {
     throw decodeError(err);
   }
-  if (!audioBuffer || !audioBuffer.length) throw decodeError('buffer vazio');
+  if (!audioBuffer || !audioBuffer.length) throw decodeError('empty buffer');
 
   const channelCount = Math.min(2, audioBuffer.numberOfChannels);
   const channels = [];
@@ -82,17 +82,17 @@ export async function decodeAudioFileForAnalysis(file, onProgress) {
  */
 export async function analyzeAudioFile(file, options = {}) {
   const progress = options.onProgress || (() => {});
-  progress(0.02, 'Decodificando áudio…');
-  const decoded = await decodeAudioFileForAnalysis(file, fraction => progress(0.02 + fraction * 0.16, 'Decodificando áudio…'));
+  progress(0.02, 'Decoding audio…');
+  const decoded = await decodeAudioFileForAnalysis(file, fraction => progress(0.02 + fraction * 0.16, 'Decoding audio…'));
 
-  progress(0.19, 'Medindo BPM e ataques…');
+  progress(0.19, 'Measuring BPM and onsets…');
   const analysis = await analyzeMono(decoded.samples, ANALYSIS_SAMPLE_RATE, {
-    onProgress: fraction => progress(0.19 + fraction * 0.66, 'Medindo BPM e ataques…')
+    onProgress: fraction => progress(0.19 + fraction * 0.66, 'Measuring BPM and onsets…')
   });
   // Prefer the container duration (includes trailing silence trimmed by DSP framing).
   if (decoded.durationMs > 0) analysis.durationMs = decoded.durationMs;
 
-  progress(0.88, 'Desenhando o rascunho…');
+  progress(0.88, 'Drawing the draft…');
   return analysis;
 }
 
@@ -106,7 +106,7 @@ export async function requestChartDraft(payload) {
       body: JSON.stringify(payload)
     });
   } catch {
-    throw new Error('Não consegui falar com a API de geração de charts. Use o site publicado no Worker ou rode o dev-server local.');
+    throw new Error('Could not reach the chart generation API. Use the Worker-hosted site or run the local dev-server.');
   }
 
   let data = null;
@@ -115,13 +115,13 @@ export async function requestChartDraft(payload) {
   } catch { /* handled below */ }
 
   if (!response.ok) {
-    throw new Error((data && data.error) || `A API de geração respondeu ${response.status}.`);
+    throw new Error((data && data.error) || `The generation API responded ${response.status}.`);
   }
   const singleOk = Boolean(data && data.chart && Array.isArray(data.chart.notes));
   const setOk = Boolean(data && Array.isArray(data.charts) && data.charts.length > 0 &&
     data.charts.every(entry => entry && entry.chart && Array.isArray(entry.chart.notes)));
   if (!singleOk && !setOk) {
-    throw new Error('A API de geração devolveu uma resposta inválida.');
+    throw new Error('The generation API returned an invalid response.');
   }
   return data;
 }
@@ -136,12 +136,12 @@ export async function resolveYouTube(url) {
       body: JSON.stringify({ url })
     });
   } catch {
-    throw new Error('Não consegui falar com a API do YouTube. Use o site publicado no Worker ou rode o dev-server local.');
+    throw new Error('Could not reach the YouTube API. Use the Worker-hosted site or run the local dev-server.');
   }
   let data = null;
   try { data = await response.json(); } catch { /* handled below */ }
-  if (!response.ok) throw new Error((data && data.error) || `A API do YouTube respondeu ${response.status}.`);
-  if (!data || !data.audio || !data.audio.proxyUrl) throw new Error('A API do YouTube devolveu uma resposta inválida.');
+  if (!response.ok) throw new Error((data && data.error) || `The YouTube API responded ${response.status}.`);
+  if (!data || !data.audio || !data.audio.proxyUrl) throw new Error('The YouTube API returned an invalid response.');
   return data;
 }
 
@@ -151,12 +151,12 @@ export async function fetchAudioBytes(url, onProgress) {
   try {
     response = await fetch(url);
   } catch {
-    throw new Error('Falha de rede ao baixar o áudio do YouTube.');
+    throw new Error('Network error while downloading audio from YouTube.');
   }
   if (!response.ok) {
     let data = null;
     try { data = await response.json(); } catch { /* ignore */ }
-    throw new Error((data && data.error) || `O download do áudio falhou (HTTP ${response.status}).`);
+    throw new Error((data && data.error) || `Audio download failed (HTTP ${response.status}).`);
   }
 
   const total = Number(response.headers.get('content-length')) || 0;
@@ -184,7 +184,7 @@ export async function fetchAudioBytes(url, onProgress) {
 /** Decode arbitrary audio bytes into stereo PCM at 44.1 kHz for OGG encoding. */
 export async function decodeAudioForEncoding(bytes) {
   const AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  if (!AudioCtx) throw new Error('Este navegador não suporta decodificação de áudio.');
+  if (!AudioCtx) throw new Error('This browser does not support audio decoding.');
   const copy = bytes instanceof ArrayBuffer
     ? bytes.slice(0)
     : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -195,7 +195,7 @@ export async function decodeAudioForEncoding(bytes) {
   } catch (err) {
     throw decodeError(err);
   }
-  if (!audioBuffer || !audioBuffer.length) throw decodeError('buffer vazio');
+  if (!audioBuffer || !audioBuffer.length) throw decodeError('empty buffer');
   const left = audioBuffer.getChannelData(0);
   const right = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : left;
   return { left, right, sampleRate: audioBuffer.sampleRate, durationMs: Math.round(audioBuffer.duration * 1000) };
@@ -207,7 +207,7 @@ export async function decodeAudioForEncoding(bytes) {
  */
 export async function encodeOggFromChannels(left, right, sampleRate, onProgress) {
   const lib = window.WasmMediaEncoder;
-  if (!lib) throw new Error('O codificador OGG (wasm-media-encoders) não foi carregado.');
+  if (!lib) throw new Error('The OGG encoder (wasm-media-encoders) was not loaded.');
   const wasmUrl = new URL('../vendor/ogg.wasm', import.meta.url).href;
   const encoder = await lib.createEncoder('audio/ogg', wasmUrl);
   encoder.configure({ sampleRate: sampleRate || 44100, channels: 2, vbrQuality: 3.5 });
@@ -362,9 +362,9 @@ export async function fetchImageBytes(url) {
   try {
     response = await fetch(url);
   } catch {
-    throw new Error('Falha de rede ao baixar a imagem.');
+    throw new Error('Network error while downloading the image.');
   }
-  if (!response.ok) throw new Error(`A imagem não pôde ser baixada (HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(`The image could not be downloaded (HTTP ${response.status}).`);
   return new Uint8Array(await response.arrayBuffer());
 }
 
@@ -375,12 +375,12 @@ export async function fetchImageBytes(url) {
 export function buildDraftPayload({
   analysis,
   title,
-  artist = 'Desconhecido',
+  artist = 'Unknown',
   audioFile,
   density,
   densities,
   creator = 'Chartools MP3',
-  source = 'Gerado de MP3'
+  source = 'Generated from MP3'
 }) {
   const payload = {
     title,

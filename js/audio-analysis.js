@@ -136,7 +136,7 @@ function combScore(acf, lagFrames, maxLag) {
  */
 export function estimateTempo(env, fps) {
   const frames = env.length;
-  if (frames < fps * 4) throw new Error('Áudio curto demais para detectar o BPM.');
+  if (frames < fps * 4) throw new Error('Audio is too short to detect BPM.');
   const maxLag = Math.min(Math.floor(fps * 8), Math.floor(frames / 2));
   const acf = autocorrelation(env, maxLag);
 
@@ -339,14 +339,14 @@ function maybeDoubleKickTempo(bpm, offsetMs, onsets) {
  * @param {{onProgress?: (fraction:number)=>void}} [options]
  */
 export async function analyzeMono(samples, sampleRate = ANALYSIS_SAMPLE_RATE, options = {}) {
-  if (!(samples instanceof Float32Array)) throw new Error('Amostras de áudio inválidas.');
+  if (!(samples instanceof Float32Array)) throw new Error('Invalid audio samples.');
   if (Math.abs(sampleRate - ANALYSIS_SAMPLE_RATE) > 1) {
-    throw new Error(`Taxa de amostragem não suportada: ${sampleRate} Hz (esperado ${ANALYSIS_SAMPLE_RATE}).`);
+    throw new Error(`Unsupported sample rate: ${sampleRate} Hz (expected ${ANALYSIS_SAMPLE_RATE}).`);
   }
   const n = samples.length;
-  if (n < sampleRate * 2) throw new Error('Áudio curto demais (mínimo de 2 segundos).');
+  if (n < sampleRate * 2) throw new Error('Audio is too short (minimum 2 seconds).');
   const frameCount = Math.floor((n - FRAME_SIZE) / HOP_SIZE) + 1;
-  if (frameCount < 32) throw new Error('Áudio curto demais para analisar.');
+  if (frameCount < 32) throw new Error('Audio is too short to analyze.');
 
   const window = new Float32Array(FRAME_SIZE);
   for (let i = 0; i < FRAME_SIZE; i++) {
@@ -423,7 +423,7 @@ export async function analyzeMono(samples, sampleRate = ANALYSIS_SAMPLE_RATE, op
   const onsets = pickOnsets(fFull, bands, fps);
   if (options.onProgress) options.onProgress(0.9);
 
-  if (!onsets.length) throw new Error('Não encontrei ataques (onsets) suficientes neste áudio.');
+  if (!onsets.length) throw new Error('Not enough onsets found in this audio.');
 
   // Half-time correction for fast kick-driven tracks (see helper above).
   const doubled = maybeDoubleKickTempo(tempo.bpm, phase.offsetMs, onsets);

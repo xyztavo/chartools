@@ -666,7 +666,7 @@ test('naming helpers mirror Psych slugs and keep paths safe', () => {
   assert.equal(fnfSlug('  Hello   World  '), '--hello---world--');
   assert.equal(fnfSlug(''), 'song');
   assert.equal(fnfSlug('a/b\\c'), 'a-b-c');
-  assert.equal(fnfSlug('Café é legal?'), 'café-é-legal');
+  assert.equal(fnfSlug('Café is cool?'), 'café-is-cool');
 
   assert.equal(safeFileName('My: Song? * "x" '), 'My Song x');
   assert.equal(safeFileName('   ...   ', 'fallback'), 'fallback');
@@ -704,7 +704,7 @@ test('openOsz filters junk entries and lists nested beatmaps', async () => {
 
   const opened = await openOsz(JSZip, bytes);
   assert.deepEqual(opened.entries.map(e => e.path).sort(), ['set/audio.mp3', 'set/song.osu']);
-  await assert.rejects(() => openOsz(JSZip, new Uint8Array([1, 2, 3])), /ZIP válido/);
+  await assert.rejects(() => openOsz(JSZip, new Uint8Array([1, 2, 3])), /valid ZIP/);
 });
 
 test('planQuaverMedia flattens names, avoids collisions and skips missing media', () => {
@@ -796,7 +796,7 @@ test('createFnfZip handles missing audio and non-ogg audio with a clear warning'
 
   const noAudio = createFnfZip(JSZip, { chartObject: built.object, meta: built.meta, audio: null });
   assert.equal(noAudio.audioPath, null);
-  assert.ok(noAudio.readme.includes('Nenhum áudio foi incluído'));
+  assert.ok(noAudio.readme.includes('No audio was included'));
   const namesNoAudio = zipFiles(await JSZip.loadAsync(await noAudio.zip.generateAsync({ type: 'uint8array' })));
   assert.deepEqual(namesNoAudio, ['README.txt', 'data/neon-circuit-(demo)/neon-circuit-(demo).json']);
 
@@ -873,5 +873,5 @@ test('end-to-end core flow: .osz archive -> parsed chart -> Quaver .qp + FNF .zi
   assert.ok(zipped.file('data/packed-seven/packed-seven.json'));
   assert.ok(zipped.file('songs/packed-seven/Inst.mp3'));
   assert.ok(fnfZip.readme.includes('7K -> 4K'));
-  assert.ok(fnfZip.readme.includes('colisão'));
+  assert.ok(fnfZip.readme.includes('collisions'));
 });

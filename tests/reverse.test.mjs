@@ -385,8 +385,8 @@ const LEGACY_FNF = {
 test('parseFnfObject reads legacy duet charts, merges both sides into 4K and rebuilds BPM changes', () => {
   const chart = parseFnfObject(LEGACY_FNF, { difficulty: 'Hard', audioFilename: 'song.ogg' });
   assert.equal(chart.title, 'Legacy Duet');
-  assert.equal(chart.artist, 'Desconhecido');
-  assert.equal(chart.creator, 'Desconhecido');
+  assert.equal(chart.artist, 'Unknown');
+  assert.equal(chart.creator, 'Unknown');
   assert.equal(chart.version, 'Hard');
   assert.equal(chart.keyCount, 4);
   assert.equal(chart.audioFilename, 'song.ogg');
@@ -775,7 +775,7 @@ test('compensated SV mode handles low, negative, zero and zero-BPM gimmicks like
     '1000,-10000,4,1,0,100,0,0'
   ]);
   assert.equal(negBuilt.warnings.length, 1);
-  assert.match(negBuilt.warnings[0], /SV negativo/);
+  assert.match(negBuilt.warnings[0], /Negative SV/);
 
   const zeroBpm = {
     ...SV_BASE,
@@ -810,8 +810,8 @@ test('direct SV mode clamps non-positive multipliers with warnings; nsv ignores 
   ]);
   assert.equal(direct.svCount, 3);
   assert.equal(direct.warnings.length, 2);
-  assert.ok(direct.warnings.some(w => /SV negativo/.test(w)));
-  assert.ok(direct.warnings.some(w => /SV igual a 0/.test(w)));
+  assert.ok(direct.warnings.some(w => /Negative SV/.test(w)));
+  assert.ok(direct.warnings.some(w => /SV equal to 0/.test(w)));
 
   const none = buildOsuBeatmap(chart, { svMode: 'nsv' });
   assert.deepEqual(timingBlockOf(none.text), ['0,500,4,1,0,100,1,0']);
@@ -902,5 +902,5 @@ HitObjects:
   assert.ok(built.text.includes('0,100000000000,4,1,0,100,1,0'));
   assert.ok(built.text.includes('1000,60000000000,1000,1,0,100,1,8'));
   assert.ok(built.text.includes('1000,-10000,4,1,0,100,0,0'));
-  assert.ok(built.warnings.some(w => /SV negativo/.test(w)));
+  assert.ok(built.warnings.some(w => /Negative SV/.test(w)));
 });

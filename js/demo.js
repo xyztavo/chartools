@@ -1,7 +1,7 @@
 'use strict';
 
 // Built-in demo chart: 4K, 150 -> 180 BPM, 240 notes (9 holds), one SV change.
-// Kept inline so "Carregar exemplo" works even without fetching fixtures/demo.osu.
+// Kept inline so "Load example" works even without fetching fixtures/demo.osu.
 export const DEMO_OSU = `osu file format v14
 
 [General]

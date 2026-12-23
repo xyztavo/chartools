@@ -9,8 +9,8 @@
 // on musically strong beats. Difficulty scales the pattern fill and triples.
 //
 // Targets (notes per beat, so NPS follows the song's BPM):
-//   Iniciante 1.20 · Leve 1.80 · Normal 2.65 · Denso 3.45 · Insano 4.20
-// Insano is a full 16th stream where the music is energetic, with chords on
+//   Beginner 1.20 · Easy 1.80 · Normal 2.65 · Dense 3.45 · Insane 4.20
+// Insane is a full 16th stream where the music is energetic, with chords on
 // kicks: at ~200 BPM that is ~14 notes/s (~900 notes in 1:04), at ~185 BPM
 // ~13 notes/s (~1200 notes in 1:30).
 // ============================================================
@@ -27,7 +27,7 @@ export class ChartGenerationError extends Error {
 // beat b quarter = 4b, eighth offbeat = 4b+2, sixteenths = 4b+1 / 4b+3.
 export const DRAFT_PROFILES = Object.freeze({
   beginner: Object.freeze({
-    label: 'Iniciante',
+    label: 'Beginner',
     tier: 0,
     targetNotesPerBeat: 1.20,
     snapEvery: 4,                  // only quarter-note positions
@@ -46,7 +46,7 @@ export const DRAFT_PROFILES = Object.freeze({
     triple: null
   }),
   easy: Object.freeze({
-    label: 'Leve',
+    label: 'Easy',
     tier: 1,
     targetNotesPerBeat: 1.80,
     snapEvery: 2,                  // quarter + 8th positions
@@ -83,7 +83,7 @@ export const DRAFT_PROFILES = Object.freeze({
     triple: { minStrength: 0.78, minKick: 0.60, minGroove: 0.24, beats: [0] }
   }),
   hard: Object.freeze({
-    label: 'Denso',
+    label: 'Dense',
     tier: 3,
     targetNotesPerBeat: 3.45,
     snapEvery: 1,
@@ -103,7 +103,7 @@ export const DRAFT_PROFILES = Object.freeze({
     accentDouble: { minStrength: 0.86, minSnare: 0.62, beats: [2] }
   }),
   expert: Object.freeze({
-    label: 'Insano',
+    label: 'Insane',
     tier: 4,
     targetNotesPerBeat: 4.20,
     snapEvery: 1,
@@ -161,8 +161,8 @@ export function classifyPrimary(event) {
 }
 
 function validateOnsets(onsets) {
-  if (!Array.isArray(onsets)) throw new ChartGenerationError('Lista de onsets ausente.');
-  if (onsets.length > 8000) throw new ChartGenerationError('Onsets demais para um rascunho (máx. 8000).');
+  if (!Array.isArray(onsets)) throw new ChartGenerationError('Missing onsets list.');
+  if (onsets.length > 8000) throw new ChartGenerationError('Too many onsets for a draft (max 8000).');
   const out = [];
   for (const raw of onsets) {
     if (!raw || typeof raw !== 'object') continue;
@@ -353,15 +353,15 @@ function assignLanes(size, slot, state, profile) {
  */
 export function generateChartFromFeatures(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new ChartGenerationError('Payload inválido.');
+    throw new ChartGenerationError('Invalid payload.');
   }
   const density = String(payload.density || 'normal');
   const profile = DRAFT_PROFILES[density];
-  if (!profile) throw new ChartGenerationError(`Densidade inválida: "${density}". Use beginner, easy, normal, hard ou expert.`);
+  if (!profile) throw new ChartGenerationError(`Invalid density: "${density}". Use beginner, easy, normal, hard or expert.`);
 
   const rawBpm = Number(payload.bpm);
   if (!Number.isFinite(rawBpm) || rawBpm < 40 || rawBpm > 300) {
-    throw new ChartGenerationError('BPM inválido (esperado entre 40 e 300).');
+    throw new ChartGenerationError('Invalid BPM (expected between 40 and 300).');
   }
   const bpm = Math.round(clamp(rawBpm, 40, 300) * 100) / 100;
   const beatMs = 60000 / bpm;
@@ -370,7 +370,7 @@ export function generateChartFromFeatures(payload) {
   const baseOffset = Number.isFinite(rawOffset) ? ((rawOffset % beatMs) + beatMs) % beatMs : 0;
 
   const allOnsets = validateOnsets(payload.onsets);
-  if (!allOnsets.length) throw new ChartGenerationError('Nenhum onset para gerar o rascunho.');
+  if (!allOnsets.length) throw new ChartGenerationError('No onsets to generate the draft.');
 
   const lastOnsetT = allOnsets[allOnsets.length - 1].t;
   const rawDuration = Number(payload.durationMs);
@@ -386,7 +386,7 @@ export function generateChartFromFeatures(payload) {
   const lastOnsetSlot = Math.max(0, Math.round((lastOnsetT - offsetMs) / gridMs));
   const firstSlot = Math.min(maxSlot, firstOnsetSlot);
   const lastSlot = Math.min(maxSlot, lastOnsetSlot + 4);
-  if (lastSlot < firstSlot) throw new ChartGenerationError('Áudio curto demais para gerar o rascunho.');
+  if (lastSlot < firstSlot) throw new ChartGenerationError('Audio is too short to generate the draft.');
 
   // Aggregate onsets onto 16th slots; keep the strongest hit per slot.
   const observed = new Map();
@@ -504,7 +504,7 @@ export function generateChartFromFeatures(payload) {
       size = 2;
       if (inKickGroove) kickGrooves++;
       const triple = profile.triple;
-      // Insano may triple both heavy beats of a bar (one per heavy beat);
+      // Insane may triple both heavy beats of a bar (one per heavy beat);
       // the other profiles cap triples at one per bar.
       const tripleKey = profile.tier >= 4 ? barIndex * 4 + beatInBar : barIndex;
       if (triple && pos === 0 && triple.beats.includes(beatInBar) && !state.tripleBars.has(tripleKey)) {
@@ -560,15 +560,15 @@ export function generateChartFromFeatures(payload) {
       eventCount++;
     }
   }
-  if (!notes.length) throw new ChartGenerationError('Não foi possível gerar notas a partir dos onsets.');
+  if (!notes.length) throw new ChartGenerationError('Could not generate notes from the onsets.');
 
   notes.sort((a, b) => a.start - b.start || a.lane - b.lane);
   const laneCounts = [0, 0, 0, 0];
   for (const note of notes) laneCounts[note.lane]++;
 
-  const title = cleanText(payload.title, 'Faixa sem título');
-  const artist = cleanText(payload.artist, 'Desconhecido');
-  const version = cleanText(payload.version, `Rascunho 4K · ${profile.label}`);
+  const title = cleanText(payload.title, 'Untitled track');
+  const artist = cleanText(payload.artist, 'Unknown');
+  const version = cleanText(payload.version, `4K Draft · ${profile.label}`);
   const audioFile = cleanText(payload.audioFile || payload.audioFilename, 'audio.mp3', 120);
   const firstTime = notes[0].start;
   const lastTime = notes[notes.length - 1].start;
@@ -582,8 +582,8 @@ export function generateChartFromFeatures(payload) {
     artistUnicode: artist,
     creator: cleanText(payload.creator, 'Chartools MP3'),
     version,
-    source: cleanText(payload.source, 'Gerado de MP3'),
-    tags: 'mp3 rascunho automático chartools',
+    source: cleanText(payload.source, 'Generated from MP3'),
+    tags: 'mp3 auto-generated draft chartools',
     beatmapId: null,
     beatmapSetId: null,
     audioFilename: audioFile,
@@ -655,18 +655,18 @@ export function generateChartFromFeatures(payload) {
  */
 export function generateChartsFromFeatures(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new ChartGenerationError('Payload inválido.');
+    throw new ChartGenerationError('Invalid payload.');
   }
   if (!Array.isArray(payload.densities)) return generateChartFromFeatures(payload);
 
   if (!payload.densities.length || payload.densities.length > 8) {
-    throw new ChartGenerationError('Lista de densidades inválida (use de 1 a 8 perfis).');
+    throw new ChartGenerationError('Invalid density list (use 1 to 8 profiles).');
   }
   const seen = new Set();
   const charts = [];
   for (const density of payload.densities) {
     if (typeof density !== 'string' || !DRAFT_PROFILES[density]) {
-      throw new ChartGenerationError(`Densidade inválida: "${density}". Use beginner, easy, normal, hard ou expert.`);
+      throw new ChartGenerationError(`Invalid density: "${density}". Use beginner, easy, normal, hard or expert.`);
     }
     if (seen.has(density)) continue;
     seen.add(density);

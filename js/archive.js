@@ -28,7 +28,7 @@ export async function openOsz(JSZip, data) {
   try {
     zip = await JSZip.loadAsync(data);
   } catch {
-    throw new Error('Não foi possível abrir o arquivo — ele não parece ser um ZIP válido.');
+    throw new Error('Could not open the file — it does not look like a valid ZIP.');
   }
 
   const entries = [];
@@ -218,62 +218,62 @@ function buildFnfReadme({ chartObject, meta, chartPath, audioPath, audioExt }) {
   const sep = '='.repeat(64);
 
   lines.push(sep);
-  lines.push('Chartools — pacote para Friday Night Funkin\'');
+  lines.push('Chartools — package for Friday Night Funkin\'');
   lines.push(sep);
   lines.push('');
-  lines.push(`Música:   ${song.song}`);
+  lines.push(`Song:     ${song.song}`);
   lines.push(`Chart:    ${chartPath}`);
-  lines.push(`Áudio:    ${audioPath || 'não incluído neste pacote'}`);
+  lines.push(`Audio:    ${audioPath || 'not included in this package'}`);
   lines.push(`BPM base: ${meta.baseBpm}  |  Scroll speed: ${song.speed}`);
-  lines.push(`Seções:   ${meta.sectionCount}  |  Notas: ${meta.noteCount}  |  Holds: ${meta.lnCount}`);
-  lines.push(`Personagens: player1=${song.player1}, player2=${song.player2}, gf=${song.gfVersion}, stage=${song.stage}`);
+  lines.push(`Sections: ${meta.sectionCount}  |  Notes: ${meta.noteCount}  |  Holds: ${meta.lnCount}`);
+  lines.push(`Characters: player1=${song.player1}, player2=${song.player2}, gf=${song.gfVersion}, stage=${song.stage}`);
   lines.push('');
 
   if (meta.sourceKeys !== 4) {
-    lines.push(`Adaptação de teclas: ${meta.sourceKeys}K -> 4K (mapeamento proporcional).`);
+    lines.push(`Key adaptation: ${meta.sourceKeys}K -> 4K (proportional mapping).`);
     if (meta.collisionCount > 0) {
-      lines.push(`Notas mescladas por colisão de coluna/tempo: ${meta.collisionCount}.`);
+      lines.push(`Notes merged due to lane/time collisions: ${meta.collisionCount}.`);
     }
     lines.push('');
   }
 
-  lines.push('COMO INSTALAR (Psych Engine 0.6+, 0.7 e 1.0+)');
-  lines.push('1. Crie/abra a pasta de um mod em mods/ (ex.: mods/' + meta.slug + '/).');
-  lines.push('2. Extraia o conteúdo deste ZIP dentro dela (as pastas data/ e songs/).');
-  lines.push('3. Ative o mod e selecione a música no Freeplay. O chart padrão é:');
+  lines.push('HOW TO INSTALL (Psych Engine 0.6+, 0.7 and 1.0+)');
+  lines.push('1. Create/open a mod folder under mods/ (e.g. mods/' + meta.slug + '/).');
+  lines.push('2. Extract this ZIP inside it (the data/ and songs/ folders).');
+  lines.push('3. Enable the mod and select the song in Freeplay. The default chart is:');
   lines.push(`   data/${meta.slug}/${meta.slug}.json`);
-  lines.push('   Se quiser a dificuldade Hard, renomeie o JSON para ' + `${meta.slug}-hard.json.`);
+  lines.push('   If you want the Hard difficulty, rename the JSON to ' + `${meta.slug}-hard.json.`);
   lines.push('');
-  lines.push('Para o FNF base (sem Psych): mescle data/ e songs/ dentro de assets/.');
-  lines.push('O JSON usa o formato psych_v1 com notas do jogador em noteData 0-3 e');
-  lines.push('mustHitSection=true — a mesma convenção de player das engines antigas');
-  lines.push('(Psych 0.6/0.7 e FNF base), então não precisa de conversão ao carregar.');
+  lines.push('For base FNF (without Psych): merge data/ and songs/ into assets/.');
+  lines.push('The JSON uses the psych_v1 format with player notes in noteData 0-3 and');
+  lines.push('mustHitSection=true — the same player convention as older engines');
+  lines.push('(Psych 0.6/0.7 and base FNF), so no conversion is needed on load.');
   lines.push('');
 
-  lines.push('ÁUDIO E VOZES');
+  lines.push('AUDIO AND VOICES');
   if (!audioPath) {
-    lines.push('- Nenhum áudio foi incluído. Coloque o arquivo de áudio em:');
+    lines.push('- No audio was included. Place the audio file at:');
     lines.push(`  songs/${meta.slug}/Inst.ogg`);
   } else if (audioExt !== '.ogg') {
-    lines.push(`- O áudio incluído é Inst${audioExt}. No Psych desktop o caminho esperado é`);
-    lines.push('  songs/' + meta.slug + '/Inst.ogg (Ogg Vorbis). Converta com ffmpeg:');
+    lines.push(`- The included audio is Inst${audioExt}. On Psych desktop the expected path is`);
+    lines.push('  songs/' + meta.slug + '/Inst.ogg (Ogg Vorbis). Convert with ffmpeg:');
     lines.push(`  ffmpeg -i "Inst${audioExt}" -c:a libvorbis "Inst.ogg"`);
-    lines.push('  (No Psych web/HTML5, Inst.mp3 é usado.)');
+    lines.push('  (On Psych web/HTML5, Inst.mp3 is used.)');
   } else {
-    lines.push('- Inst.ogg já está no formato Ogg Vorbis esperado pelo Psych desktop.');
+    lines.push('- Inst.ogg is already in the Ogg Vorbis format expected by Psych desktop.');
   }
-  lines.push('- needsVoices está ' + (song.needsVoices ? 'true' : 'false') + '. Se adicionar vocais,');
-  lines.push('  crie songs/' + meta.slug + '/Voices.ogg e mude "needsVoices" para true no JSON.');
+  lines.push('- needsVoices is ' + (song.needsVoices ? 'true' : 'false') + '. If you add vocals,');
+  lines.push('  create songs/' + meta.slug + '/Voices.ogg and change "needsVoices" to true in the JSON.');
   lines.push('');
 
-  lines.push('OBSERVAÇÕES DA CONVERSÃO');
-  lines.push('- Todas as notas vão para o lado do jogador; o oponente fica sem notas.');
-  lines.push('- Holds (LNs) usam a duração em ms do osu!, mas o FNF os renderiza em');
-  lines.push('  steps do BPM da seção; pequenos arredondamentos visuais são normais.');
-  lines.push('- Mudanças de BPM viram novas seções (changeBPM=true) alinhadas ao');
-  lines.push('  passo de 1/16; o strumTime de cada nota continua absoluto em ms.');
-  lines.push('- Nada do arquivo original é enviado para servidores: tudo foi');
-  lines.push('  convertido localmente no navegador pelo Chartools.');
+  lines.push('CONVERSION NOTES');
+  lines.push('- All notes go to the player side; the opponent gets no notes.');
+  lines.push('- Holds (LNs) use the duration in ms from osu!, but FNF renders them in');
+  lines.push('  section BPM steps; small visual rounding is normal.');
+  lines.push('- BPM changes become new sections (changeBPM=true) aligned to the');
+  lines.push('  1/16 step; each note strumTime remains absolute in ms.');
+  lines.push('- Nothing from the original file is sent to servers: everything was');
+  lines.push('  converted locally in the browser by Chartools.');
   lines.push('');
   return lines.join('\n');
 }
@@ -343,60 +343,60 @@ function buildFnfBatchReadme({ songName, slug, items, audioPath, audioExt }) {
   const totalLns = items.reduce((sum, item) => sum + (item.lnCount || 0), 0);
 
   lines.push(sep);
-  lines.push('Chartools — pacote para Friday Night Funkin\' (múltiplas dificuldades)');
+  lines.push('Chartools — package for Friday Night Funkin\' (multiple difficulties)');
   lines.push(sep);
   lines.push('');
-  lines.push(`Música:     ${songName}`);
-  lines.push(`Dificuldades: ${items.length}  |  Notas: ${totalNotes}  |  Holds: ${totalLns}`);
-  lines.push(`Áudio:      ${audioPath || 'não incluído neste pacote'}`);
+  lines.push(`Song:       ${songName}`);
+  lines.push(`Difficulties: ${items.length}  |  Notes: ${totalNotes}  |  Holds: ${totalLns}`);
+  lines.push(`Audio:      ${audioPath || 'not included in this package'}`);
   lines.push(`BPM base:   ${items[0].meta.baseBpm}  |  Scroll speed: ${song.speed}`);
   lines.push('');
-  lines.push('CHARTS INCLUÍDOS (colocados em data/' + slug + '/)');
+  lines.push('INCLUDED CHARTS (placed in data/' + slug + '/)');
   for (const item of items) {
-    lines.push(`- data/${slug}/${item.fileName}  →  ${item.version}  (${item.noteCount} notas, ${item.lnCount} holds, ${item.meta.sectionCount} seções)`);
+    lines.push(`- data/${slug}/${item.fileName}  →  ${item.version}  (${item.noteCount} notes, ${item.lnCount} holds, ${item.meta.sectionCount} sections)`);
   }
   lines.push('');
-  lines.push('COMO O PSYCH ESCOLHE O ARQUIVO');
-  lines.push('- O arquivo ' + slug + '.json é a dificuldade padrão (Normal).');
-  lines.push('- Os demais usam ' + slug + '-<dificuldade>.json; nomes como -easy, -hard e');
-  lines.push('  -normal batem com o mapeamento padrão do Psych para Easy/Normal/Hard.');
-  lines.push('- Para nomes de dificuldade customizados, ajuste Difficulty.list no seu mod');
-  lines.push('  ou abra o chart no Chart Editor.');
+  lines.push('HOW PSYCH PICKS THE FILE');
+  lines.push('- The file ' + slug + '.json is the default difficulty (Normal).');
+  lines.push('- The others use ' + slug + '-<difficulty>.json; names like -easy, -hard and');
+  lines.push('  -normal match Psych\'s built-in Easy/Normal/Hard mapping.');
+  lines.push('- For custom difficulty names, adjust Difficulty.list in your mod');
+  lines.push('  or open the chart in the Chart Editor.');
   lines.push('');
-  lines.push('COMO INSTALAR (Psych Engine 0.6+, 0.7 e 1.0+)');
-  lines.push('1. Crie/abra a pasta de um mod em mods/ (ex.: mods/' + slug + '/).');
-  lines.push('2. Extraia o conteúdo deste ZIP dentro dela (as pastas data/ e songs/).');
-  lines.push('3. Ative o mod e selecione a música no Freeplay; troque a dificuldade no seletor.');
+  lines.push('HOW TO INSTALL (Psych Engine 0.6+, 0.7 and 1.0+)');
+  lines.push('1. Create/open a mod folder under mods/ (e.g. mods/' + slug + '/).');
+  lines.push('2. Extract this ZIP inside it (the data/ and songs/ folders).');
+  lines.push('3. Enable the mod and select the song in Freeplay; change the difficulty in the selector.');
   lines.push('');
-  lines.push('Para o FNF base (sem Psych): mescle data/ e songs/ dentro de assets/.');
-  lines.push('Os JSONs usam o formato psych_v1 com notas do jogador em noteData 0-3 e');
-  lines.push('mustHitSection=true — a mesma convenção de player das engines antigas');
-  lines.push('(Psych 0.6/0.7 e FNF base), então não precisa de conversão ao carregar.');
+  lines.push('For base FNF (without Psych): merge data/ and songs/ into assets/.');
+  lines.push('The JSONs use the psych_v1 format with player notes in noteData 0-3 and');
+  lines.push('mustHitSection=true — the same player convention as older engines');
+  lines.push('(Psych 0.6/0.7 and base FNF), so no conversion is needed on load.');
   lines.push('');
 
-  lines.push('ÁUDIO E VOZES');
+  lines.push('AUDIO AND VOICES');
   if (!audioPath) {
-    lines.push('- Nenhum áudio foi incluído. Coloque o arquivo de áudio em:');
+    lines.push('- No audio was included. Place the audio file at:');
     lines.push(`  songs/${slug}/Inst.ogg`);
   } else if (audioExt !== '.ogg') {
-    lines.push(`- O áudio incluído é Inst${audioExt}. No Psych desktop o caminho esperado é`);
-    lines.push('  songs/' + slug + '/Inst.ogg (Ogg Vorbis). Converta com ffmpeg:');
+    lines.push(`- The included audio is Inst${audioExt}. On Psych desktop the expected path is`);
+    lines.push('  songs/' + slug + '/Inst.ogg (Ogg Vorbis). Convert with ffmpeg:');
     lines.push(`  ffmpeg -i "Inst${audioExt}" -c:a libvorbis "Inst.ogg"`);
-    lines.push('  (No Psych web/HTML5, Inst.mp3 é usado.)');
+    lines.push('  (On Psych web/HTML5, Inst.mp3 is used.)');
   } else {
-    lines.push('- Inst.ogg já está no formato Ogg Vorbis esperado pelo Psych desktop.');
+    lines.push('- Inst.ogg is already in the Ogg Vorbis format expected by Psych desktop.');
   }
-  lines.push('- needsVoices está ' + (song.needsVoices ? 'true' : 'false') + '. Se adicionar vocais,');
-  lines.push('  crie songs/' + slug + '/Voices.ogg e mude "needsVoices" para true nos JSONs.');
+  lines.push('- needsVoices is ' + (song.needsVoices ? 'true' : 'false') + '. If you add vocals,');
+  lines.push('  create songs/' + slug + '/Voices.ogg and change "needsVoices" to true in the JSONs.');
   lines.push('');
 
-  lines.push('OBSERVAÇÕES DA CONVERSÃO');
-  lines.push('- Todas as notas vão para o lado do jogador; o oponente fica sem notas.');
-  lines.push('- Holds usam a duração em ms do chart de origem, mas o FNF os renderiza em');
-  lines.push('  steps do BPM da seção; pequenos arredondamentos visuais são normais.');
-  lines.push('- Mudanças de BPM viram novas seções (changeBPM=true) alinhadas ao');
-  lines.push('  passo de 1/16; o strumTime de cada nota continua absoluto em ms.');
-  lines.push('- Tudo foi convertido localmente no navegador pelo Chartools.');
+  lines.push('CONVERSION NOTES');
+  lines.push('- All notes go to the player side; the opponent gets no notes.');
+  lines.push('- Holds use the duration in ms from the source chart, but FNF renders them in');
+  lines.push('  section BPM steps; small visual rounding is normal.');
+  lines.push('- BPM changes become new sections (changeBPM=true) aligned to the');
+  lines.push('  1/16 step; each note strumTime remains absolute in ms.');
+  lines.push('- Everything was converted locally in the browser by Chartools.');
   lines.push('');
   return lines.join('\n');
 }

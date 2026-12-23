@@ -325,12 +325,12 @@ function quaverTargetKeysFor(chart) {
 }
 
 const DEFAULT_BUTTON_LABELS = {
-  btnQp: ['Baixar .qp', 'chart + áudio + fundo'],
-  btnQua: ['Só .qua', 'arquivo do chart'],
-  btnFnfZip: ['Baixar pacote .zip', 'chart + Inst + README'],
-  btnFnfJson: ['Só chart .json', 'para Psych Engine'],
-  btnOsz: ['Baixar .osz', 'beatmap + áudio + fundo'],
-  btnOsu: ['Só .osu', 'arquivo do beatmap']
+  btnQp: ['Download .qp', 'chart + audio + background'],
+  btnQua: ['Only .qua', 'chart file'],
+  btnFnfZip: ['Download .zip package', 'chart + Inst + README'],
+  btnFnfJson: ['Only chart .json', 'for Psych Engine'],
+  btnOsz: ['Download .osz', 'beatmap + audio + background'],
+  btnOsu: ['Only .osu', 'beatmap file']
 };
 
 function setButtonLabel(button, main, sub) {
@@ -346,12 +346,12 @@ function updateBatchButtonLabels(count) {
     setButtonLabel(els[key], main, sub);
   }
   if (!(state.exportAll && count > 1)) return;
-  setButtonLabel(els.btnQp, `Baixar .qp (${count})`, `${count} dificuldades + mídia`);
-  setButtonLabel(els.btnQua, 'Só a selecionada', '.qua do chart atual');
-  setButtonLabel(els.btnFnfZip, `Baixar .zip (${count})`, `${count} charts + Inst + README`);
-  setButtonLabel(els.btnFnfJson, 'Só a selecionada', '.json do chart atual');
-  setButtonLabel(els.btnOsz, `Baixar .osz (${count})`, `${count} beatmaps + mídia`);
-  setButtonLabel(els.btnOsu, 'Só o selecionado', '.osu do chart atual');
+  setButtonLabel(els.btnQp, `Download .qp (${count})`, `${count} difficulties + media`);
+  setButtonLabel(els.btnQua, 'Selected only', '.qua of the current chart');
+  setButtonLabel(els.btnFnfZip, `Download .zip (${count})`, `${count} charts + Inst + README`);
+  setButtonLabel(els.btnFnfJson, 'Selected only', '.json of the current chart');
+  setButtonLabel(els.btnOsz, `Download .osz (${count})`, `${count} beatmaps + media`);
+  setButtonLabel(els.btnOsu, 'Selected only', '.osu of the current chart');
 }
 
 function updateBatchUI() {
@@ -360,14 +360,14 @@ function updateBatchUI() {
   const show = count > 1;
   const rows = [
     [els.quaverBatchRow, els.quaverAll, els.quaverBatchCount, els.quaverBatchHint,
-      `Gera um único .qp com ${count} dificuldades + áudio + fundo.`,
-      'Gera um único .qp com todas as dificuldades do pacote + áudio + fundo.'],
+      `Generates a single .qp with ${count} difficulties + audio + background.`,
+      'Generates a single .qp with every difficulty in the package + audio + background.'],
     [els.fnfBatchRow, els.fnfAll, els.fnfBatchCount, els.fnfBatchHint,
-      `Gera um único .zip com ${count} charts (um por dificuldade) + Inst + README.`,
-      'Gera um único .zip com todas as dificuldades do pacote + Inst + README.'],
+      `Generates a single .zip with ${count} charts (one per difficulty) + Inst + README.`,
+      'Generates a single .zip with every difficulty in the package + Inst + README.'],
     [els.osuBatchRow, els.osuAll, els.osuBatchCount, els.osuBatchHint,
-      `Gera um único .osz com ${count} beatmaps (um por dificuldade) + áudio + fundo.`,
-      'Gera um único .osz com todas as dificuldades do pacote + áudio + fundo.']
+      `Generates a single .osz with ${count} beatmaps (one per difficulty) + audio + background.`,
+      'Generates a single .osz with every difficulty in the package + audio + background.']
   ];
   for (const [row, checkbox, countEl, hintEl, hintOn, hintOff] of rows) {
     row.hidden = !show;
@@ -390,11 +390,11 @@ function originLabelFor(chart) {
   const kind = chart.input ? chart.input.kind : '';
   if (chart.origin === 'mp3') {
     const label = chart.input && chart.input.sourceLabel === 'YouTube' ? 'YouTube' : 'MP3';
-    return `${label} · rascunho automático 4K`;
+    return `${label} · automatic 4K draft`;
   }
-  if (chart.origin === 'quaver') return kind === 'qp' ? 'Quaver · pacote .qp' : 'Quaver · arquivo .qua';
-  if (chart.origin === 'fnf') return kind === 'fnf-zip' ? 'FNF · pacote .zip' : 'FNF · chart .json';
-  return kind === 'osz' ? 'osu!mania · pacote .osz' : 'osu!mania · arquivo .osu';
+  if (chart.origin === 'quaver') return kind === 'qp' ? 'Quaver · .qp package' : 'Quaver · .qua file';
+  if (chart.origin === 'fnf') return kind === 'fnf-zip' ? 'FNF · .zip package' : 'FNF · .json chart';
+  return kind === 'osz' ? 'osu!mania · .osz package' : 'osu!mania · .osu file';
 }
 
 function pooledAudioHandle(asset) {
@@ -469,7 +469,7 @@ async function resolveAssetsForExport(chart, { withBackground = true } = {}) {
   if (bgHandle) {
     try { background = await materializeAsset(bgHandle); }
     catch (err) {
-      console.warn('[Chartools] fundo ignorado:', err);
+      console.warn('[Chartools] ignoring background:', err);
       background = null;
     }
   }
@@ -502,9 +502,9 @@ function renderLibrary() {
         </span>
         <span class="row-meta">
           <span>${fmtDuration(chart.stats.duration)}</span>
-          <small>${chart.stats.noteCount} notas</small>
+          <small>${chart.stats.noteCount} notes</small>
         </span>
-        <button class="row-x" type="button" data-remove="${chart.id}" aria-label="Remover ${esc(chart.title)}" title="Remover da biblioteca">×</button>
+        <button class="row-x" type="button" data-remove="${chart.id}" aria-label="Remove ${esc(chart.title)}" title="Remove from library">×</button>
       </div>`;
   }).join('');
   els.chartList.scrollTop = previousScroll;
@@ -515,14 +515,14 @@ function renderLibrary() {
 function updateAssetStatus() {
   const assets = [...state.assetPool.values()];
   if (!assets.length) {
-    els.assetStatus.textContent = 'Nenhum áudio ou imagem avulso.';
+    els.assetStatus.textContent = 'No loose audio or images.';
     return;
   }
   const audio = assets.filter(a => a.kind === 'audio').map(a => a.name);
   const image = assets.filter(a => a.kind === 'image').map(a => a.name);
   const parts = [];
-  if (audio.length) parts.push(`<strong>Áudio avulso:</strong> ${audio.map(esc).join(', ')}`);
-  if (image.length) parts.push(`<strong>Imagem avulsa:</strong> ${image.map(esc).join(', ')}`);
+  if (audio.length) parts.push(`<strong>Loose audio:</strong> ${audio.map(esc).join(', ')}`);
+  if (image.length) parts.push(`<strong>Loose images:</strong> ${image.map(esc).join(', ')}`);
   els.assetStatus.innerHTML = parts.join('<br>');
 }
 
@@ -569,16 +569,16 @@ function songChips(chart) {
     : `${fmtBpm(chart.baseBpm || chart.bpmMin || 0)} BPM`;
   chips.push(`<span class="chip chip-bpm"><b>${esc(bpmText)}</b></span>`);
   chips.push(`<span class="chip"><b>${fmtDuration(chart.stats.duration)}</b></span>`);
-  chips.push(`<span class="chip"><b>${chart.stats.noteCount}</b> notas</span>`);
+  chips.push(`<span class="chip"><b>${chart.stats.noteCount}</b> notes</span>`);
   if (chart.stats.lnCount) chips.push(`<span class="chip chip-ln"><b>${chart.stats.lnCount}</b> LNs</span>`);
   if (chart.timingPoints.length > 1) chips.push(`<span class="chip">${chart.timingPoints.length} pts BPM</span>`);
   if (chart.svPoints.length) chips.push(`<span class="chip">${chart.svPoints.length} SV</span>`);
   if (chart.fnf && chart.fnf.mergedCollisions) {
-    chips.push(`<span class="chip chip-ln">${chart.fnf.mergedCollisions} mesclada${chart.fnf.mergedCollisions > 1 ? 's' : ''} (dueto → 4K)</span>`);
+    chips.push(`<span class="chip chip-ln">${chart.fnf.mergedCollisions} merged (duet → 4K)</span>`);
   }
   if (chart.origin === 'mp3' && chart.mp3) {
     const mp3Source = chart.input && chart.input.sourceLabel === 'YouTube' ? 'YouTube' : 'MP3';
-    chips.push(`<span class="chip chip-mp3">rascunho de ${mp3Source} · <b>${esc(chart.mp3.densityLabel || chart.mp3.density)}</b></span>`);
+    chips.push(`<span class="chip chip-mp3">${mp3Source} draft · <b>${esc(chart.mp3.densityLabel || chart.mp3.density)}</b></span>`);
   }
   chips.push(`<span class="chip">mapper <b>${esc(chart.creator)}</b></span>`);
   return chips.join('');
@@ -633,10 +633,10 @@ function fillOsuInputs(chart) {
   els.osuHp.value = '8';
   els.osuCreator.value = '';
   els.osuSettingsHint.textContent = fromQuaver
-    ? 'Padrão de -23 ms no Quaver → osu! (como no qua3osu): o Quaver mede o tempo pela onda e o osu! de ouvido. Ajuste se o seu mapa já estiver calibrado.'
+    ? 'Default -23 ms for Quaver → osu! (as in qua3osu): Quaver times by waveform and osu! by ear. Adjust if your map is already calibrated.'
     : chart.origin === 'mp3'
-      ? 'Padrão 0 ms para rascunhos de MP3. O offset detectado já está no timing point; ajuste aqui só se o áudio e as notas parecerem deslocados.'
-      : 'Padrão 0 ms: FNF e osu! usam o tempo do áudio. SV não se aplica a charts FNF.';
+      ? 'Default 0 ms for MP3 drafts. The detected offset is already in the timing point; adjust here only if the audio and notes seem shifted.'
+      : 'Default 0 ms: FNF and osu! use the audio time. SV does not apply to FNF charts.';
 }
 
 function renderQuaverMode() {
@@ -646,38 +646,38 @@ function renderQuaverMode() {
   const native = chart.keyCount === 4 || chart.keyCount === 7;
 
   if (native) {
-    els.quaverModeRow.innerHTML = `<span class="mode-pill active"><b>Keys${keys}</b><small>${chart.keyCount}K original preservado</small></span>`;
-    els.quaverModeHint.textContent = `O mapa já tem ${chart.keyCount} teclas — nenhuma nota é alterada.`;
+    els.quaverModeRow.innerHTML = `<span class="mode-pill active"><b>Keys${keys}</b><small>${chart.keyCount}K original preserved</small></span>`;
+    els.quaverModeHint.textContent = `The map already has ${chart.keyCount} keys — no notes are changed.`;
     return;
   }
 
   els.quaverModeRow.innerHTML = [4, 7].map(k => `
     <button class="mode-btn ${k === keys ? 'active' : ''}" type="button" data-quaver-keys="${k}" aria-pressed="${k === keys}">
-      <b>Keys${k}</b><small>${k === 4 ? '4 colunas' : '7 colunas'}</small>
+      <b>Keys${k}</b><small>${k === 4 ? '4 columns' : '7 columns'}</small>
     </button>`).join('');
 
   const adapted = adaptLanes(chart.notes, chart.keyCount, keys);
   els.quaverModeHint.textContent =
-    `${chart.keyCount}K → ${keys}K: mapeamento proporcional centralizado. ` +
+    `${chart.keyCount}K → ${keys}K: centered proportional mapping. ` +
     (adapted.collisions
-      ? `${adapted.collisions} nota${adapted.collisions > 1 ? 's' : ''} mesclada${adapted.collisions > 1 ? 's' : ''} por colisão de coluna/tempo.`
-      : 'Nenhuma colisão de notas.');
+      ? `${adapted.collisions} note${adapted.collisions > 1 ? 's' : ''} merged due to lane/time collision.`
+      : 'No note collisions.');
 }
 
 function renderOsuMode() {
   const chart = selectedChart();
   if (!chart) return;
-  els.osuModeRow.innerHTML = `<span class="mode-pill active"><b>Keys${chart.keyCount}</b><small>${chart.keyCount} coluna${chart.keyCount > 1 ? 's' : ''}</small></span>`;
+  els.osuModeRow.innerHTML = `<span class="mode-pill active"><b>Keys${chart.keyCount}</b><small>${chart.keyCount} column${chart.keyCount > 1 ? 's' : ''}</small></span>`;
   if (chart.origin === 'mp3') {
-    els.osuModeHint.textContent = 'Rascunho 4K gerado do áudio; mantém as 4 colunas, sem adaptação.';
+    els.osuModeHint.textContent = '4K draft generated from audio; keeps 4 columns, no adaptation.';
   } else if (chart.origin === 'fnf') {
     const merged = chart.fnf && chart.fnf.mergedCollisions ? chart.fnf.mergedCollisions : 0;
-    els.osuModeHint.textContent = 'O FNF tem 4 colunas por lado; os dois lados já foram combinados em 4K na importação.' +
-      (merged ? ` ${merged} nota${merged > 1 ? 's' : ''} do dueto foram mescladas.` : '');
+    els.osuModeHint.textContent = 'FNF has 4 columns per side; both sides were already combined into 4K on import.' +
+      (merged ? ` ${merged} note${merged > 1 ? 's' : ''} from the duet were merged.` : '');
   } else if (chart.origin === 'quaver') {
-    els.osuModeHint.textContent = `O chart mantém Keys${chart.keyCount}, sem adaptação de colunas.`;
+    els.osuModeHint.textContent = `The chart keeps Keys${chart.keyCount}, with no column adaptation.`;
   } else {
-    els.osuModeHint.textContent = 'Mantém as colunas atuais do chart.';
+    els.osuModeHint.textContent = 'Keeps the chart\'s current columns.';
   }
 }
 
@@ -686,14 +686,14 @@ function updateFnfAdaptHint() {
   if (!chart) return;
   if (chart.keyCount === 4) {
     els.fnfAdaptHint.className = 'info-box ok';
-    els.fnfAdaptHint.innerHTML = '<strong>4K → 4K.</strong> Sem adaptação: as quatro colunas viram as quatro setas do jogador.';
+    els.fnfAdaptHint.innerHTML = '<strong>4K → 4K.</strong> No adaptation: the four columns become the player\'s four arrows.';
     return;
   }
   const adapted = adaptLanes(chart.notes, chart.keyCount, 4);
   els.fnfAdaptHint.className = 'info-box warn';
   els.fnfAdaptHint.innerHTML =
-    `<strong>${chart.keyCount}K → 4K.</strong> O FNF tem 4 colunas por lado, então as colunas são mapeadas proporcionalmente` +
-    (adapted.collisions ? ` · <strong>${adapted.collisions} nota${adapted.collisions > 1 ? 's' : ''} mesclada${adapted.collisions > 1 ? 's' : ''}</strong>.` : ' · sem colisões.');
+    `<strong>${chart.keyCount}K → 4K.</strong> FNF has 4 columns per side, so columns are mapped proportionally` +
+    (adapted.collisions ? ` · <strong>${adapted.collisions} note${adapted.collisions > 1 ? 's' : ''} merged</strong>.` : ' · no collisions.');
 }
 
 function targetElements(target) {
@@ -714,7 +714,7 @@ function updateTargetUI() {
     tab.classList.toggle('is-source', isSource);
     tab.setAttribute('aria-selected', String(isActive));
     tab.disabled = isSource;
-    tab.title = isSource ? `Formato de origem (${SOURCE_LABELS[target]}) — escolha outro destino` : '';
+    tab.title = isSource ? `Source format (${SOURCE_LABELS[target]}) — choose another destination` : '';
     pane.hidden = !isActive;
   }
   els.previewTarget.dataset.target = state.target;
@@ -743,49 +743,49 @@ function refreshAssetsUI() {
   const bgHandle = resolveAssetRef(chart, chart.backgroundFile);
 
   const audioTxt = audioHandle
-    ? `<strong>Áudio:</strong> <code>${esc(audioHandle.name)}</code>`
-    : `<strong>Sem áudio.</strong> ${chart.audioFilename ? `Esperado: <code>${esc(baseName(chart.audioFilename))}</code>.` : 'Nenhum áudio referenciado no chart.'}`;
-  const bgTxt = bgHandle ? ` · <strong>Fundo:</strong> <code>${esc(bgHandle.name)}</code>` : '';
+    ? `<strong>Audio:</strong> <code>${esc(audioHandle.name)}</code>`
+    : `<strong>No audio.</strong> ${chart.audioFilename ? `Expected: <code>${esc(baseName(chart.audioFilename))}</code>.` : 'No audio referenced in the chart.'}`;
+  const bgTxt = bgHandle ? ` · <strong>Background:</strong> <code>${esc(bgHandle.name)}</code>` : '';
 
   if (audioHandle) {
     els.quaverAssetHint.className = 'info-box ok';
-    els.quaverAssetHint.innerHTML = `${audioTxt}${bgTxt}. O <code>.qp</code> inclui ${bgHandle ? 'chart + áudio + fundo' : 'chart + áudio'}.`;
+    els.quaverAssetHint.innerHTML = `${audioTxt}${bgTxt}. The <code>.qp</code> includes ${bgHandle ? 'chart + audio + background' : 'chart + audio'}.`;
   } else {
     els.quaverAssetHint.className = 'info-box warn';
-    els.quaverAssetHint.innerHTML = `${audioTxt} Solte o áudio para habilitar o <code>.qp</code>; o <code>.qua</code> avulso continua disponível.`;
+    els.quaverAssetHint.innerHTML = `${audioTxt} Drop the audio to enable <code>.qp</code>; the standalone <code>.qua</code> is still available.`;
   }
 
   if (audioHandle) {
     els.osuAssetHint.className = 'info-box ok';
-    els.osuAssetHint.innerHTML = `${audioTxt}${bgTxt}. O <code>.osz</code> inclui ${bgHandle ? 'beatmap + áudio + fundo' : 'beatmap + áudio'}.`;
+    els.osuAssetHint.innerHTML = `${audioTxt}${bgTxt}. The <code>.osz</code> includes ${bgHandle ? 'beatmap + audio + background' : 'beatmap + audio'}.`;
   } else {
     els.osuAssetHint.className = 'info-box warn';
-    els.osuAssetHint.innerHTML = `${audioTxt} Solte o áudio para habilitar o <code>.osz</code>; o <code>.osu</code> avulso continua disponível.`;
+    els.osuAssetHint.innerHTML = `${audioTxt} Drop the audio to enable <code>.osz</code>; the standalone <code>.osu</code> is still available.`;
   }
 
   if (audioHandle) {
     const ext = extOf(audioHandle.name, '');
     if (ext === '.ogg') {
       els.fnfAssetHint.className = 'info-box ok';
-      els.fnfAssetHint.innerHTML = `${audioTxt} será incluído como <code>Inst.ogg</code> em <code>songs/&lt;slug&gt;/</code>.`;
+      els.fnfAssetHint.innerHTML = `${audioTxt} will be included as <code>Inst.ogg</code> in <code>songs/&lt;slug&gt;/</code>.`;
     } else {
       els.fnfAssetHint.className = 'info-box warn';
-      els.fnfAssetHint.innerHTML = `${audioTxt} será incluído como <code>Inst${esc(ext || '.ogg')}</code>. No Psych desktop o áudio precisa ser Ogg Vorbis — converta com ffmpeg ou use um <code>.osz</code> com <code>.ogg</code>.`;
+      els.fnfAssetHint.innerHTML = `${audioTxt} will be included as <code>Inst${esc(ext || '.ogg')}</code>. On Psych desktop the audio must be Ogg Vorbis — convert it with ffmpeg or use an <code>.osz</code> with <code>.ogg</code>.`;
     }
   } else {
     els.fnfAssetHint.className = 'info-box subtle';
-    els.fnfAssetHint.innerHTML = '<strong>Sem áudio:</strong> o <code>.zip</code> terá só chart + README. Você pode adicionar depois em <code>songs/&lt;slug&gt;/Inst.ogg</code>.';
+    els.fnfAssetHint.innerHTML = '<strong>No audio:</strong> the <code>.zip</code> will only have chart + README. You can add it later at <code>songs/&lt;slug&gt;/Inst.ogg</code>.';
   }
 
   els.btnQp.disabled = state.busy || !audioHandle;
-  els.btnQp.title = !audioHandle ? 'Adicione o áudio para empacotar o .qp' : '';
+  els.btnQp.title = !audioHandle ? 'Add audio to package the .qp' : '';
   els.btnQua.disabled = state.busy;
   els.btnSendQuaver.disabled = state.busy || !audioHandle;
-  els.btnSendQuaver.title = !audioHandle ? 'Adicione o áudio para testar no Quaver Web' : '';
+  els.btnSendQuaver.title = !audioHandle ? 'Add audio to test in Quaver Web' : '';
   els.btnFnfZip.disabled = state.busy;
   els.btnFnfJson.disabled = state.busy;
   els.btnOsz.disabled = state.busy || !audioHandle;
-  els.btnOsz.title = !audioHandle ? 'Adicione o áudio para empacotar o .osz' : '';
+  els.btnOsz.title = !audioHandle ? 'Add audio to package the .osz' : '';
   els.btnOsu.disabled = state.busy;
 }
 
@@ -801,13 +801,13 @@ async function updateAudioPreview() {
 
   const handle = resolveAssetRef(chart, chart.audioFilename, { forAudio: true });
   if (!handle) {
-    els.audioSlot.innerHTML = `<div class="audio-missing"><strong>Áudio não encontrado</strong><small>${
-      chart.audioFilename ? `Esperado: ${esc(baseName(chart.audioFilename))}` : 'Nenhum áudio referenciado no chart'
+    els.audioSlot.innerHTML = `<div class="audio-missing"><strong>Audio not found</strong><small>${
+      chart.audioFilename ? `Expected: ${esc(baseName(chart.audioFilename))}` : 'No audio referenced in the chart'
     }</small></div>`;
     return;
   }
 
-  els.audioSlot.innerHTML = '<div class="audio-loading">Carregando áudio…</div>';
+  els.audioSlot.innerHTML = '<div class="audio-loading">Loading audio…</div>';
   try {
     const asset = await materializeAsset(handle);
     if (token !== state.audioToken) return;
@@ -819,8 +819,8 @@ async function updateAudioPreview() {
       `<small class="audio-file" title="${esc(asset.name)}">${esc(asset.name)} · ${formatBytes(asset.size)}</small>`;
   } catch (err) {
     if (token !== state.audioToken) return;
-    console.warn('[Chartools] áudio:', err);
-    els.audioSlot.innerHTML = `<div class="audio-missing"><strong>Falha ao ler o áudio</strong><small>${esc(friendlyError(err))}</small></div>`;
+    console.warn('[Chartools] audio:', err);
+    els.audioSlot.innerHTML = `<div class="audio-missing"><strong>Failed to read audio</strong><small>${esc(friendlyError(err))}</small></div>`;
   }
 }
 
@@ -829,7 +829,7 @@ async function updateAudioPreview() {
 // ============================================================
 
 const DRAFT_DENSITIES = ['beginner', 'easy', 'normal', 'hard', 'expert'];
-const DRAFT_LABELS = { beginner: 'Iniciante', easy: 'Leve', normal: 'Normal', hard: 'Denso', expert: 'Insano' };
+const DRAFT_LABELS = { beginner: 'Beginner', easy: 'Easy', normal: 'Normal', hard: 'Dense', expert: 'Insane' };
 
 function setMp3Progress(fraction, label) {
   const pct = Math.round(clamp(fraction, 0, 1) * 100);
@@ -868,7 +868,7 @@ function resetMp3Panel() {
 }
 
 function mp3DraftStatus(meta) {
-  return `${meta.densityLabel} · ${meta.bpm} BPM · ${meta.noteCount} notas · offset ${meta.offsetMs} ms`;
+  return `${meta.densityLabel} · ${meta.bpm} BPM · ${meta.noteCount} notes · offset ${meta.offsetMs} ms`;
 }
 
 function mp3InputMeta(meta, fileName, groupId, audioName) {
@@ -884,7 +884,7 @@ function mp3InputMeta(meta, fileName, groupId, audioName) {
   };
 }
 
-/** Pick a free asset-pool name ("Song - capa.jpg", "Song - capa (2).jpg"…). */
+/** Pick a free asset-pool name ("Song - cover.jpg", "Song - cover (2).jpg"…). */
 function uniqueAssetName(desired) {
   const match = desired.match(/\.[A-Za-z0-9]+$/);
   const ext = match ? match[0] : '';
@@ -906,40 +906,40 @@ function uniqueAssetName(desired) {
 async function handleMp3File(file, meta = {}) {
   if (!file) return;
   if (state.mp3Busy) {
-    toast('Já estou analisando um áudio; espere terminar.', 'info', 2600);
+    toast('Already analyzing audio; please wait for it to finish.', 'info', 2600);
     return;
   }
   const lower = file.name.toLowerCase();
   const isAudio = /\.(mp3|ogg|wav|m4a|flac|aac)$/.test(lower) || /^audio\//.test(file.type || '');
   if (!isAudio) {
-    toast('Solte um arquivo de áudio (MP3, OGG, WAV…) no quadro de MP3.', 'error', 4500);
+    toast('Drop an audio file (MP3, OGG, WAV…) into the MP3 box.', 'error', 4500);
     return;
   }
 
   const sourceLabel = meta.sourceLabel === 'YouTube' ? 'YouTube' : 'MP3';
   const creator = meta.creator || (sourceLabel === 'YouTube' ? 'Chartools YouTube' : 'Chartools MP3');
-  const sourceText = sourceLabel === 'YouTube' ? 'Gerado de YouTube' : 'Gerado de MP3';
+  const sourceText = sourceLabel === 'YouTube' ? 'Generated from YouTube' : 'Generated from MP3';
 
   state.mp3Busy = true;
   syncMp3Controls();
   setMp3Status('', '');
-  setMp3Progress(0.01, 'Lendo áudio…');
+  setMp3Progress(0.01, 'Reading audio…');
 
   try {
     let bytes;
     try {
       bytes = new Uint8Array(await file.arrayBuffer());
     } catch {
-      throw new Error('Não foi possível ler o arquivo de áudio.');
+      throw new Error('Could not read the audio file.');
     }
 
     const analysis = await analyzeAudioFile(file, {
       onProgress: (fraction, label) => setMp3Progress(fraction, label)
     });
-    setMp3Progress(0.9, 'Desenhando 5 rascunhos…');
+    setMp3Progress(0.9, 'Drawing 5 drafts…');
 
     const title = meta.title || titleFromAudioFileName(file.name);
-    const artist = meta.artist || 'Desconhecido';
+    const artist = meta.artist || 'Unknown';
     const audioName = baseName(file.name) || 'audio.mp3';
 
     // Cover art becomes the draft background: the YouTube thumbnail passed in
@@ -957,8 +957,8 @@ async function handleMp3File(file, meta = {}) {
     }
     let coverName = '';
     if (cover) {
-      const kindWord = meta.coverKind === 'thumb' || sourceLabel === 'YouTube' ? 'thumb' : 'capa';
-      const desired = `${safeFileName(`${title} - ${kindWord}`, 'capa')}.${cover.ext || 'jpg'}`;
+      const kindWord = meta.coverKind === 'thumb' || sourceLabel === 'YouTube' ? 'thumb' : 'cover';
+      const desired = `${safeFileName(`${title} - ${kindWord}`, 'cover')}.${cover.ext || 'jpg'}`;
       coverName = uniqueAssetName(desired);
       state.assetPool.set(coverName.toLowerCase(), {
         name: coverName,
@@ -981,7 +981,7 @@ async function handleMp3File(file, meta = {}) {
     const entries = Array.isArray(response.charts)
       ? response.charts
       : (response.chart ? [{ chart: response.chart, meta: response.meta }] : []);
-    if (!entries.length) throw new Error('A API não devolveu rascunhos.');
+    if (!entries.length) throw new Error('The API did not return any drafts.');
 
     const groupId = newGroupId();
     const sessionMeta = { sourceLabel, creator, sourceText };
@@ -1007,14 +1007,14 @@ async function handleMp3File(file, meta = {}) {
     state.mp3Busy = false;
     els.mp3Progress.hidden = true;
     const firstMeta = entries[0].meta;
-    setMp3Status(`${entries.length} rascunhos (${labels.join(', ')}) · ${firstMeta.bpm} BPM · offset ${firstMeta.offsetMs} ms · ${totalNotes} notas no total`, 'ok');
+    setMp3Status(`${entries.length} drafts (${labels.join(', ')}) · ${firstMeta.bpm} BPM · offset ${firstMeta.offsetMs} ms · ${totalNotes} notes total`, 'ok');
     syncMp3Controls();
     if (selectedId) selectChart(selectedId);
-    toast(`${entries.length} dificuldades geradas (${labels.join(', ')}) · ${firstMeta.bpm} BPM. Marque "Exportar todas" para levar as 5 juntas.`, 'success', 5600);
+    toast(`${entries.length} difficulties generated (${labels.join(', ')}) · ${firstMeta.bpm} BPM. Check "Export all" to take all 5 together.`, 'success', 5600);
   } catch (err) {
     state.mp3Busy = false;
     els.mp3Progress.hidden = true;
-    setMp3Status(`Falha: ${friendlyError(err)}`, 'error');
+    setMp3Status(`Failure: ${friendlyError(err)}`, 'error');
     syncMp3Controls();
     toast(`${sourceLabel}: ${friendlyError(err)}`, 'error', 7500);
   }
@@ -1025,13 +1025,13 @@ async function regenerateMp3Draft() {
   if (state.mp3Busy) return;
   const session = state.mp3Session;
   if (!session) {
-    toast('Envie um MP3 ou link do YouTube primeiro.', 'info', 2600);
+    toast('Upload an MP3 or YouTube link first.', 'info', 2600);
     return;
   }
 
   state.mp3Busy = true;
   syncMp3Controls();
-  setMp3Progress(0.55, 'Gerando rascunho extra…');
+  setMp3Progress(0.55, 'Generating extra draft…');
 
   try {
     const density = els.mp3Density.value;
@@ -1053,11 +1053,11 @@ async function regenerateMp3Draft() {
     setMp3Status(`${mp3DraftStatus(response.meta)} · extra`, 'ok');
     syncMp3Controls();
     selectChart(full.id);
-    toast(`Rascunho ${DRAFT_LABELS[density] || response.meta.densityLabel} adicionado: ${response.meta.noteCount} notas.`, 'success', 4600);
+    toast(`Draft ${DRAFT_LABELS[density] || response.meta.densityLabel} added: ${response.meta.noteCount} notes.`, 'success', 4600);
   } catch (err) {
     state.mp3Busy = false;
     els.mp3Progress.hidden = true;
-    setMp3Status(`Falha: ${friendlyError(err)}`, 'error');
+    setMp3Status(`Failure: ${friendlyError(err)}`, 'error');
     syncMp3Controls();
     toast(`MP3: ${friendlyError(err)}`, 'error', 6500);
   }
@@ -1071,18 +1071,18 @@ async function regenerateMp3Draft() {
 async function handleYouTubeUrl(rawUrl) {
   const url = String(rawUrl ?? '').trim();
   if (!url) {
-    toast('Cole um link do YouTube primeiro.', 'info', 2800);
+    toast('Paste a YouTube link first.', 'info', 2800);
     return;
   }
   if (state.mp3Busy) {
-    toast('Já estou processando um áudio; espere terminar.', 'info', 2600);
+    toast('Already processing audio; please wait for it to finish.', 'info', 2600);
     return;
   }
 
   state.mp3Busy = true;
   syncMp3Controls();
   setMp3Status('', '');
-  setMp3Progress(0.01, 'Consultando o YouTube…');
+  setMp3Progress(0.01, 'Querying YouTube…');
 
   try {
     const info = await resolveYouTube(url);
@@ -1094,19 +1094,19 @@ async function handleYouTubeUrl(rawUrl) {
       const thumbType = sniffImageType(thumbBytes);
       if (thumbType) cover = { bytes: thumbBytes, ext: thumbType.ext, mime: thumbType.mime };
     } catch (err) {
-      console.warn('[Chartools] thumbnail do YouTube indisponível:', err);
+      console.warn('[Chartools] YouTube thumbnail unavailable:', err);
     }
-    setMp3Progress(0.08, 'Baixando áudio do YouTube…');
+    setMp3Progress(0.08, 'Downloading audio from YouTube…');
     const m4a = await fetchAudioBytes(info.audio.proxyUrl, fraction => {
-      setMp3Progress(0.08 + fraction * 0.28, 'Baixando áudio do YouTube…');
+      setMp3Progress(0.08 + fraction * 0.28, 'Downloading audio from YouTube…');
     });
 
-    setMp3Progress(0.38, 'Decodificando áudio…');
+    setMp3Progress(0.38, 'Decoding audio…');
     const decoded = await decodeAudioForEncoding(m4a);
 
-    setMp3Progress(0.44, 'Convertendo para OGG…');
+    setMp3Progress(0.44, 'Converting to OGG…');
     const ogg = await encodeOggFromChannels(decoded.left, decoded.right, decoded.sampleRate, fraction => {
-      setMp3Progress(0.44 + fraction * 0.36, 'Convertendo para OGG…');
+      setMp3Progress(0.44 + fraction * 0.36, 'Converting to OGG…');
     });
 
     const fileName = `${safeFileName(info.title || 'youtube-audio', 'youtube-audio')}.ogg`;
@@ -1114,7 +1114,7 @@ async function handleYouTubeUrl(rawUrl) {
     state.mp3Busy = false;
     await handleMp3File(oggFile, {
       title: info.title,
-      artist: info.author || 'Desconhecido',
+      artist: info.author || 'Unknown',
       sourceLabel: 'YouTube',
       creator: 'Chartools YouTube',
       cover,
@@ -1123,7 +1123,7 @@ async function handleYouTubeUrl(rawUrl) {
   } catch (err) {
     state.mp3Busy = false;
     els.mp3Progress.hidden = true;
-    setMp3Status(`Falha: ${friendlyError(err)}`, 'error');
+    setMp3Status(`Failure: ${friendlyError(err)}`, 'error');
     syncMp3Controls();
     toast(`YouTube: ${friendlyError(err)}`, 'error', 8000);
   }
@@ -1382,7 +1382,7 @@ function renderPreview() {
     ctx.font = '600 13px Inter, "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Nenhuma nota nesta janela', cssW / 2, hitY - travel * 0.45);
+    ctx.fillText('No notes in this window', cssW / 2, hitY - travel * 0.45);
   }
 
   ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace';
@@ -1437,7 +1437,7 @@ async function withBusy(button, task) {
     await task();
   } catch (err) {
     console.error('[Chartools]', err);
-    toast(`Não foi possível converter: ${friendlyError(err)}`, 'error', 6500);
+    toast(`Could not convert: ${friendlyError(err)}`, 'error', 6500);
   } finally {
     state.busy = false;
     button.classList.remove('is-busy');
@@ -1450,14 +1450,14 @@ async function withBusy(button, task) {
 // ============================================================
 
 async function buildQuaverQpPackage(chart) {
-  if (!JSZipLib) throw new Error('JSZip não foi carregado — recarregue a página.');
+  if (!JSZipLib) throw new Error('JSZip was not loaded — reload the page.');
   const includeScrollVelocity = els.quaverSv.checked;
   const batch = isBatchActive(chart);
   const charts = batch ? batchChartsFor(chart) : [chart];
 
   const assets = await resolveAssetsForExport(chart, { withBackground: true });
   if (!assets.audio) {
-    throw new Error(`Áudio "${baseName(chart.audioFilename) || '?'}" não encontrado. Solte o arquivo de áudio.`);
+    throw new Error(`Audio "${baseName(chart.audioFilename) || '?'}" not found. Drop the audio file.`);
   }
 
   // One .qua per chart, unique file names inside the .qp.
@@ -1494,7 +1494,7 @@ async function buildQuaverQpPackage(chart) {
   });
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   const name = batch
-    ? `${safeFileName(`${chart.title} (${charts.length} dificuldades)`, 'mapset')}.qp`
+    ? `${safeFileName(`${chart.title} (${charts.length} difficulties)`, 'mapset')}.qp`
     : `${safeFileName(`${chart.title} (${chart.version || 'chart'})`, 'mapset')}.qp`;
 
   const builds = files.map(file => file.built);
@@ -1503,11 +1503,11 @@ async function buildQuaverQpPackage(chart) {
   const svTotal = builds.reduce((sum, b) => sum + b.svCount, 0);
   const modes = [...new Set(builds.map(b => b.mode))];
   const bits = batch
-    ? [`Quaver ${modes.join('/')}`, `${charts.length} dificuldades`, `${totalNotes} notas`]
-    : [`Quaver ${builds[0].mode}`, `${totalNotes} notas`];
-  if (collisions) bits.push(`${collisions} mescladas`);
+    ? [`Quaver ${modes.join('/')}`, `${charts.length} difficulties`, `${totalNotes} notes`]
+    : [`Quaver ${builds[0].mode}`, `${totalNotes} notes`];
+  if (collisions) bits.push(`${collisions} merged`);
   if (svTotal) bits.push(`${svTotal} SV`);
-  bits.push(`${media.audio.name}${media.background ? ' + fundo' : ''}`);
+  bits.push(`${media.audio.name}${media.background ? ' + background' : ''}`);
 
   return { blob, name, meta: bits.join(' · '), batch, chartsCount: charts.length };
 }
@@ -1532,9 +1532,9 @@ function exportQuaver(mode) {
       showResult({
         blob,
         name,
-        meta: `Quaver ${built.mode} · ${built.noteCount} notas${built.collisionCount ? ` · ${built.collisionCount} mescladas` : ''}${built.svCount ? ` · ${built.svCount} SV` : ''} · chart avulso`
+        meta: `Quaver ${built.mode} · ${built.noteCount} notes${built.collisionCount ? ` · ${built.collisionCount} merged` : ''}${built.svCount ? ` · ${built.svCount} SV` : ''} · standalone chart`
       });
-      toast('Chart .qua gerado. Mantenha o áudio original ao lado dele para tocar no Quaver.', 'success', 5200);
+      toast('Chart .qua generated. Keep the original audio next to it to play it in Quaver.', 'success', 5200);
       return;
     }
 
@@ -1542,7 +1542,7 @@ function exportQuaver(mode) {
     triggerDownload(pkg.blob, pkg.name);
     showResult({ blob: pkg.blob, name: pkg.name, meta: pkg.meta });
     toast(
-      pkg.batch ? `Pacote .qp com ${pkg.chartsCount} dificuldades gerado.` : 'Pacote .qp gerado com sucesso.',
+      pkg.batch ? `Package .qp with ${pkg.chartsCount} difficulties generated.` : 'Package .qp generated successfully.',
       'success',
       pkg.batch ? 5200 : 4600
     );
@@ -1585,7 +1585,7 @@ function sendQpToQuaverWindow(popup, targetOrigin, buffer, filename) {
         try {
           popup.postMessage({ type: 'chartools:import-qp', filename, buffer }, targetOrigin, [buffer]);
         } catch {
-          finish({ ok: false, error: 'Não foi possível enviar o .qp para o Quaver Web.' });
+          finish({ ok: false, error: 'Could not send the .qp to Quaver Web.' });
         }
         return;
       }
@@ -1594,7 +1594,7 @@ function sendQpToQuaverWindow(popup, targetOrigin, buffer, filename) {
           ok: Boolean(data.ok),
           title: typeof data.title === 'string' ? data.title : '',
           charts: Number(data.charts) || 0,
-          error: data.ok ? '' : 'O Quaver Web não conseguiu importar o .qp.'
+          error: data.ok ? '' : 'Quaver Web could not import the .qp.'
         });
       }
     }
@@ -1603,7 +1603,7 @@ function sendQpToQuaverWindow(popup, targetOrigin, buffer, filename) {
     const ping = () => {
       if (done) return;
       if (popup.closed) {
-        finish({ ok: false, error: 'A janela do Quaver Web foi fechada antes de receber o .qp.' });
+        finish({ ok: false, error: 'The Quaver Web window was closed before receiving the .qp.' });
         return;
       }
       try { popup.postMessage({ type: 'chartools:ping' }, targetOrigin); } catch { /* not ready yet */ }
@@ -1612,7 +1612,7 @@ function sendQpToQuaverWindow(popup, targetOrigin, buffer, filename) {
     ping();
     timeout = window.setTimeout(() => finish({
       ok: false,
-      error: 'O Quaver Web não respondeu a tempo (pode estar desatualizado ou ainda carregando). Baixe o .qp e arraste no player.'
+      error: 'Quaver Web did not respond in time (it may be outdated or still loading). Download the .qp and drag it into the player.'
     }), 25000);
   });
 }
@@ -1621,7 +1621,7 @@ function sendToQuaverWeb() {
   const chart = selectedChart();
   if (!chart || state.busy) return;
   if (!JSZipLib) {
-    toast('JSZip não foi carregado — recarregue a página.', 'error', 5000);
+    toast('JSZip was not loaded — reload the page.', 'error', 5000);
     return;
   }
 
@@ -1631,7 +1631,7 @@ function sendToQuaverWeb() {
   // Open the window synchronously inside the click so popup blockers allow it.
   const popup = window.open(targetUrl, 'chartools-quaver-web', 'popup=yes,width=1360,height=900');
   if (!popup) {
-    toast('O navegador bloqueou a janela do Quaver Web. Permita pop-ups para este site e tente de novo.', 'error', 6500);
+    toast('The browser blocked the Quaver Web window. Allow pop-ups for this site and try again.', 'error', 6500);
     return;
   }
 
@@ -1639,10 +1639,10 @@ function sendToQuaverWeb() {
     const pkg = await buildQuaverQpPackage(chart);
     const buffer = await pkg.blob.arrayBuffer();
     const result = await sendQpToQuaverWindow(popup, targetOrigin, buffer, pkg.name);
-    if (!result.ok) throw new Error(result.error || 'O Quaver Web não confirmou o recebimento do .qp.');
-    showResult({ blob: pkg.blob, name: pkg.name, meta: `${pkg.meta} · enviado ao Quaver Web` });
+    if (!result.ok) throw new Error(result.error || 'Quaver Web did not confirm receiving the .qp.');
+    showResult({ blob: pkg.blob, name: pkg.name, meta: `${pkg.meta} · sent to Quaver Web` });
     toast(
-      `"${result.title || chart.title}" aberto no Quaver Web (${result.charts || pkg.chartsCount} ${(result.charts || pkg.chartsCount) === 1 ? 'dificuldade' : 'dificuldades'}).`,
+      `"${result.title || chart.title}" opened in Quaver Web (${result.charts || pkg.chartsCount} ${(result.charts || pkg.chartsCount) === 1 ? 'difficulty' : 'difficulties'}).`,
       'success',
       5600
     );
@@ -1666,13 +1666,13 @@ function exportFnf(mode) {
       showResult({
         blob,
         name,
-        meta: `FNF ${built.meta.speed}x · ${built.meta.sectionCount} seções · ${built.meta.noteCount} notas${built.meta.collisionCount ? ` · ${built.meta.collisionCount} mescladas` : ''}`
+        meta: `FNF ${built.meta.speed}x · ${built.meta.sectionCount} sections · ${built.meta.noteCount} notes${built.meta.collisionCount ? ` · ${built.meta.collisionCount} merged` : ''}`
       });
-      toast('Chart .json gerado.', 'success');
+      toast('Chart .json generated.', 'success');
       return;
     }
 
-    if (!JSZipLib) throw new Error('JSZip não foi carregado — recarregue a página.');
+    if (!JSZipLib) throw new Error('JSZip was not loaded — reload the page.');
     const batch = isBatchActive(chart);
     const charts = batch ? batchChartsFor(chart) : [chart];
     const assets = await resolveAssetsForExport(chart, { withBackground: false });
@@ -1693,9 +1693,9 @@ function exportFnf(mode) {
       showResult({
         blob,
         name,
-        meta: `FNF ${built.meta.speed}x · ${built.meta.sectionCount} seções · ${built.meta.noteCount} notas · ${audioPath ? audioPath.split('/').pop() : 'sem áudio'}`
+        meta: `FNF ${built.meta.speed}x · ${built.meta.sectionCount} sections · ${built.meta.noteCount} notes · ${audioPath ? audioPath.split('/').pop() : 'no audio'}`
       });
-      toast('Pacote FNF .zip gerado. Veja o README.txt dentro dele para instalar.', 'success', 5200);
+      toast('FNF .zip package generated. See the README.txt inside it for installation.', 'success', 5200);
       return;
     }
 
@@ -1728,12 +1728,12 @@ function exportFnf(mode) {
 
     const totalNotes = items.reduce((sum, item) => sum + item.noteCount, 0);
     const collisions = items.reduce((sum, item) => sum + item.built.meta.collisionCount, 0);
-    const bits = [`FNF ${items[0].built.meta.speed}x`, `${items.length} dificuldades`, `${totalNotes} notas`];
-    if (collisions) bits.push(`${collisions} mescladas`);
-    bits.push(pkg.audioPath ? pkg.audioPath.split('/').pop() : 'sem áudio');
+    const bits = [`FNF ${items[0].built.meta.speed}x`, `${items.length} difficulties`, `${totalNotes} notes`];
+    if (collisions) bits.push(`${collisions} merged`);
+    bits.push(pkg.audioPath ? pkg.audioPath.split('/').pop() : 'no audio');
     showResult({ blob, name, meta: bits.join(' · ') });
     toast(
-      `Pacote FNF .zip com ${items.length} dificuldades gerado. Veja o README.txt dentro dele para instalar.`,
+      `FNF .zip package with ${items.length} difficulties generated. See the README.txt inside it for installation.`,
       'success',
       5600
     );
@@ -1763,21 +1763,21 @@ function exportOsu(mode) {
       const modes = [...new Set(builtList.map(b => `${b.keyCount}K`))];
       const batch = builtList.length > 1;
       const bits = batch
-        ? [`osu!mania ${builtList.length} dificuldades (${modes.join(', ')})`, `${totalNotes} notas`]
-        : [`osu!mania ${builtList[0].keyCount}K`, `${totalNotes} notas`];
-      if (collisions) bits.push(`${collisions} mescladas`);
+        ? [`osu!mania ${builtList.length} difficulties (${modes.join(', ')})`, `${totalNotes} notes`]
+        : [`osu!mania ${builtList[0].keyCount}K`, `${totalNotes} notes`];
+      if (collisions) bits.push(`${collisions} merged`);
       bits.push(...parts);
       if (audioOffset) bits.push(`offset ${audioOffset > 0 ? '+' : ''}${audioOffset} ms`);
-      if (svMode === 'nsv') bits.push('sem SV');
+      if (svMode === 'nsv') bits.push('no SV');
       else if (svMode === 'sv' && builtList.some(b => b.svCount)) bits.push('SV direto');
-      if (warnings.length) bits.push(`${warnings.length} aviso${warnings.length > 1 ? 's' : ''}`);
+      if (warnings.length) bits.push(`${warnings.length} warning${warnings.length > 1 ? 's' : ''}`);
       showResult({ blob, name, meta: bits.join(' · ') });
       if (warnings.length) toast(warnings.join('\n'), 'info', 7000);
     };
 
     const singleOsuNameFor = c => {
-      const creator = creatorOverride || c.creator || 'Desconhecido';
-      return `${safeFileName(`${c.artist || 'Artista'} - ${c.title || 'Sem título'} (${creator}) [${c.version || 'Normal'}]`, 'beatmap')}.osu`;
+      const creator = creatorOverride || c.creator || 'Unknown';
+      return `${safeFileName(`${c.artist || 'Artist'} - ${c.title || 'Untitled'} (${creator}) [${c.version || 'Normal'}]`, 'beatmap')}.osu`;
     };
 
     if (mode === 'osu') {
@@ -1789,18 +1789,18 @@ function exportOsu(mode) {
       const blob = new Blob([built.text], { type: 'text/plain;charset=utf-8' });
       const name = singleOsuNameFor(chart);
       triggerDownload(blob, name);
-      finish(blob, name, [built], ['beatmap avulso']);
-      toast('Beatmap .osu gerado. Mantenha o áudio original ao lado dele para importar no osu!.', 'success', 5200);
+      finish(blob, name, [built], ['standalone beatmap']);
+      toast('Beatmap .osu generated. Keep the original audio next to it to import it in osu!.', 'success', 5200);
       return;
     }
 
-    if (!JSZipLib) throw new Error('JSZip não foi carregado — recarregue a página.');
+    if (!JSZipLib) throw new Error('JSZip was not loaded — reload the page.');
     const batch = isBatchActive(chart);
     const charts = batch ? batchChartsFor(chart) : [chart];
 
     const assets = await resolveAssetsForExport(chart, { withBackground: true });
     if (!assets.audio) {
-      throw new Error(`Áudio "${baseName(chart.audioFilename) || '?'}" não encontrado. Solte o arquivo de áudio.`);
+      throw new Error(`Audio "${baseName(chart.audioFilename) || '?'}" not found. Drop the audio file.`);
     }
 
     const usedNames = new Set();
@@ -1835,16 +1835,16 @@ function exportOsu(mode) {
     });
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
     const name = batch
-      ? `${safeFileName(`${chart.title} (${charts.length} dificuldades)`, 'mapset')}.osz`
+      ? `${safeFileName(`${chart.title} (${charts.length} difficulties)`, 'mapset')}.osz`
       : `${safeFileName(`${chart.title} (${chart.version || 'chart'})`, 'mapset')}.osz`;
     triggerDownload(blob, name);
     finish(
       blob,
       name,
       files.map(file => file.built),
-      [`${media.audio.name}${media.background ? ' + fundo' : ''}`]
+      [`${media.audio.name}${media.background ? ' + background' : ''}`]
     );
-    toast(batch ? `Pacote .osz com ${charts.length} dificuldades gerado.` : 'Pacote .osz gerado com sucesso.', 'success');
+    toast(batch ? `Package .osz with ${charts.length} difficulties generated.` : 'Package .osz generated successfully.', 'success');
   });
 }
 
@@ -1859,10 +1859,10 @@ async function processOsuFile(file) {
 }
 
 async function processOszFile(file) {
-  if (!JSZipLib) throw new Error('JSZip não foi carregado — recarregue a página.');
+  if (!JSZipLib) throw new Error('JSZip was not loaded — reload the page.');
   const opened = await openOsz(JSZipLib, await file.arrayBuffer());
   const osuEntries = opened.entries.filter(item => /\.osu$/i.test(item.path));
-  if (!osuEntries.length) throw new Error('Nenhum arquivo .osu foi encontrado dentro do .osz.');
+  if (!osuEntries.length) throw new Error('No .osu file was found inside the .osz.');
 
   let added = 0;
   let firstId = null;
@@ -1891,7 +1891,7 @@ async function processOszFile(file) {
   }
 
   if (!added) {
-    throw new Error(failures[0] ? `Nenhum chart válido no .osz — ${failures[0]}` : 'Nenhum chart válido no .osz.');
+    throw new Error(failures[0] ? `No valid charts in the .osz — ${failures[0]}` : 'No valid charts in the .osz.');
   }
   return { added, firstId, failures };
 }
@@ -1903,10 +1903,10 @@ async function processQuaFile(file) {
 }
 
 async function processQpFile(file) {
-  if (!JSZipLib) throw new Error('JSZip não foi carregado — recarregue a página.');
+  if (!JSZipLib) throw new Error('JSZip was not loaded — reload the page.');
   const opened = await openOsz(JSZipLib, await file.arrayBuffer());
   const quaEntries = opened.entries.filter(item => /\.qua$/i.test(item.path));
-  if (!quaEntries.length) throw new Error('Nenhum arquivo .qua foi encontrado dentro do .qp.');
+  if (!quaEntries.length) throw new Error('No .qua file was found inside the .qp.');
 
   let added = 0;
   let firstId = null;
@@ -1935,7 +1935,7 @@ async function processQpFile(file) {
   }
 
   if (!added) {
-    throw new Error(failures[0] ? `Nenhum chart válido no .qp — ${failures[0]}` : 'Nenhum chart válido no .qp.');
+    throw new Error(failures[0] ? `No valid charts in the .qp — ${failures[0]}` : 'No valid charts in the .qp.');
   }
   return { added, firstId, failures };
 }
@@ -1950,11 +1950,11 @@ async function processFnfJsonFile(file) {
 }
 
 async function processFnfZipFile(file) {
-  if (!JSZipLib) throw new Error('JSZip não foi carregado — recarregue a página.');
+  if (!JSZipLib) throw new Error('JSZip was not loaded — reload the page.');
   const opened = await openOsz(JSZipLib, await file.arrayBuffer());
   const jsonEntries = opened.entries.filter(item => /\.json$/i.test(item.path));
   if (!jsonEntries.length) {
-    throw new Error('Nenhum chart .json foi encontrado dentro do .zip. Ele não parece ser um pacote do FNF.');
+    throw new Error('No .json chart was found inside the .zip. It does not look like an FNF package.');
   }
 
   const parsedEntries = [];
@@ -1986,8 +1986,8 @@ async function processFnfZipFile(file) {
   if (!parsedEntries.length) {
     if (sawV2) throw sawV2;
     throw new Error(failures[0]
-      ? `Nenhum chart FNF válido no .zip — ${failures[0]}`
-      : 'Nenhum chart do FNF foi encontrado dentro do .zip.');
+      ? `No valid FNF charts in the .zip — ${failures[0]}`
+      : 'No FNF charts were found inside the .zip.');
   }
 
   // If a zip has only one chart, a single Inst file anywhere is unambiguous
@@ -2068,7 +2068,7 @@ async function addFiles(fileList) {
         });
         if (isAudio) addedAudio++; else addedImages++;
       } else {
-        errors.push(`${file.name}: formato não suportado. Use .osu/.osz, .qua/.qp, .json/.zip do FNF, áudio ou imagem.`);
+        errors.push(`${file.name}: unsupported format. Use .osu/.osz, .qua/.qp, FNF .json/.zip, audio or image.`);
       }
     } catch (err) {
       errors.push(`${file.name}: ${friendlyError(err)}`);
@@ -2088,14 +2088,14 @@ async function addFiles(fileList) {
   }
 
   const okBits = [];
-  if (addedCharts) okBits.push(`${addedCharts} chart${addedCharts > 1 ? 's' : ''} adicionado${addedCharts > 1 ? 's' : ''}`);
-  if (addedAudio) okBits.push(`${addedAudio} áudio${addedAudio > 1 ? 's' : ''}`);
-  if (addedImages) okBits.push(`${addedImages} imagem${addedImages > 1 ? 'ns' : ''} de fundo`);
+  if (addedCharts) okBits.push(`${addedCharts} chart${addedCharts > 1 ? 's' : ''} added`);
+  if (addedAudio) okBits.push(`${addedAudio} audio file${addedAudio > 1 ? 's' : ''}`);
+  if (addedImages) okBits.push(`${addedImages} background image${addedImages > 1 ? 's' : ''}`);
   if (okBits.length) toast(`${okBits.join(' · ')}.`, 'success');
 
   if (errors.length) {
     const shown = errors.slice(0, 3).join('\n');
-    const extra = errors.length > 3 ? `\n(+${errors.length - 3} erro${errors.length - 3 > 1 ? 's' : ''})` : '';
+    const extra = errors.length > 3 ? `\n(+${errors.length - 3} more error${errors.length - 3 > 1 ? 's' : ''})` : '';
     toast(shown + extra, 'error', 7500);
   }
 }
@@ -2109,7 +2109,7 @@ function loadDemo(format = 'osu') {
   const existing = state.charts.find(chart => chart.input && chart.input.demo === demoKey);
   if (existing) {
     selectChart(existing.id);
-    toast(`O exemplo de ${SOURCE_LABELS[demoKey]} já está na biblioteca.`, 'info', 3000);
+    toast(`The ${SOURCE_LABELS[demoKey]} example is already in the library.`, 'info', 3000);
     return;
   }
 
@@ -2121,7 +2121,7 @@ function loadDemo(format = 'osu') {
     let message;
 
     if (demoKey === 'quaver') {
-      if (!YAMLLib) throw new Error('O leitor YAML (js-yaml) não foi carregado — recarregue a página.');
+      if (!YAMLLib) throw new Error('The YAML loader (js-yaml) was not loaded — reload the page.');
       const quaText = buildQuaverQua(base, {
         audioFile: 'demo-audio.mp3',
         backgroundFile: '',
@@ -2130,18 +2130,18 @@ function loadDemo(format = 'osu') {
       chart = parseQua(quaText, YAMLLib);
       source = { kind: 'qua', format: 'quaver', fileName: 'demo.qua', demo: 'quaver' };
       fileName = 'demo.qua';
-      message = 'Exemplo Quaver carregado (4K, 150 → 180 BPM, 240 notas, 9 LNs e 2 SV). Teste converter para FNF ou osu!mania. Sem áudio: .qp, .osz e .zip ficam sem áudio.';
+      message = 'Quaver example loaded (4K, 150 → 180 BPM, 240 notes, 9 LNs and 2 SV changes). Try converting to FNF or osu!mania. No audio: .qp, .osz and .zip will have no audio.';
     } else if (demoKey === 'fnf') {
       const built = buildFnfChart(base, { songName: base.title, speed: 2 });
       chart = parseFnfObject(built.object, { difficulty: '4K Demo', audioFilename: 'Inst.ogg' });
       source = { kind: 'fnf-json', format: 'fnf', fileName: 'neon-circuit-demo.json', demo: 'fnf' };
       fileName = 'neon-circuit-demo.json';
-      message = 'Exemplo FNF carregado (4K, 150 → 180 BPM, 240 notas, 9 LNs). Teste converter para Quaver ou osu!mania. Sem áudio: .qp e .osz ficam desabilitados.';
+      message = 'FNF example loaded (4K, 150 → 180 BPM, 240 notes, 9 LNs). Try converting to Quaver or osu!mania. No audio: .qp and .osz are disabled.';
     } else {
       chart = base;
       source = { kind: 'osu', format: 'osu', fileName: 'demo.osu', demo: 'osu' };
       fileName = 'demo.osu';
-      message = 'Exemplo osu!mania carregado: 4K, 150 → 180 BPM, 240 notas, 9 LNs e 1 SV. Sem áudio: teste .qua, FNF .json/.zip ou .osu; .qp e .osz pedem um áudio.';
+      message = 'osu!mania example loaded: 4K, 150 → 180 BPM, 240 notes, 9 LNs and 1 SV. No audio: try .qua, FNF .json/.zip or .osu; .qp and .osz require audio.';
     }
 
     source = { ...source, groupId: newGroupId() };
@@ -2149,7 +2149,7 @@ function loadDemo(format = 'osu') {
     selectChart(full.id);
     toast(message, 'info', 6800);
   } catch (err) {
-    toast(`Falha ao carregar o exemplo: ${friendlyError(err)}`, 'error');
+    toast(`Failed to load the example: ${friendlyError(err)}`, 'error');
   }
 }
 
@@ -2169,20 +2169,20 @@ function removeChart(id) {
   } else {
     renderLibrary();
   }
-  toast('Chart removido da biblioteca.', 'info', 2600);
+  toast('Chart removed from the library.', 'info', 2600);
 }
 
 function clearAll() {
   if (state.busy) return;
   if (state.mp3Busy) {
-    toast('Espere a análise do MP3 terminar antes de limpar a biblioteca.', 'info', 3000);
+    toast('Wait for the MP3 analysis to finish before clearing the library.', 'info', 3000);
     return;
   }
   state.charts = [];
   state.assetPool.clear();
   resetMp3Panel();
   showEmpty();
-  toast('Biblioteca e arquivos avulsos removidos.', 'info', 3000);
+  toast('Library and loose files removed.', 'info', 3000);
 }
 
 // ============================================================
@@ -2401,10 +2401,10 @@ function init() {
   bindEvents();
 
   if (!JSZipLib) {
-    toast('JSZip não foi carregado: arquivos .osz/.qp/.zip e pacotes .zip/.qp/.osz ficarão indisponíveis. Recarregue a página.', 'error', 8000);
+    toast('JSZip was not loaded: .osz/.qp/.zip files and .zip/.qp/.osz packages will be unavailable. Reload the page.', 'error', 8000);
   }
   if (!YAMLLib) {
-    toast('js-yaml não foi carregado: arquivos .qua/.qp ficarão indisponíveis. Recarregue a página.', 'error', 8000);
+    toast('js-yaml was not loaded: .qua/.qp files will be unavailable. Reload the page.', 'error', 8000);
   }
 }
 

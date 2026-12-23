@@ -67,18 +67,18 @@ async function handleChartApi(req, res, method) {
     for await (const chunk of req) {
       total += chunk.length;
       if (total > CHART_API_MAX_BYTES) {
-        return sendJson(res, 413, { error: 'Payload muito grande (máx. 512 KB).' });
+        return sendJson(res, 413, { error: 'Payload too large (max 512 KB).' });
       }
       chunks.push(chunk);
     }
   } catch {
-    return sendJson(res, 400, { error: 'Não foi possível ler o corpo da requisição.' });
+    return sendJson(res, 400, { error: 'Could not read the request body.' });
   }
   let payload;
   try {
     payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
-    return sendJson(res, 400, { error: 'JSON inválido.' });
+    return sendJson(res, 400, { error: 'Invalid JSON.' });
   }
   const out = runChartPayload(payload);
   return sendJson(res, out.status, out.body);
@@ -102,7 +102,7 @@ async function handleYouTubeLocal(req, res, method) {
     const text = await readBody(req, 8 * 1024);
     payload = JSON.parse(text);
   } catch (err) {
-    return sendJson(res, err && err.code === 'TOO_LARGE' ? 413 : 400, { error: err && err.code === 'TOO_LARGE' ? 'Corpo muito grande.' : 'JSON inválido.' });
+    return sendJson(res, err && err.code === 'TOO_LARGE' ? 413 : 400, { error: err && err.code === 'TOO_LARGE' ? 'Body too large.' : 'Invalid JSON.' });
   }
   const out = await runYouTubeResolve(payload);
   return sendJson(res, out.status, out.body);
@@ -121,7 +121,7 @@ async function proxyYouTubeAudioLocal(req, res, url) {
     res.end(buf);
   } catch (err) {
     console.error('[dev-server] youtube proxy:', err);
-    sendJson(res, 502, { error: 'Falha ao buscar o áudio no YouTube.' });
+    sendJson(res, 502, { error: 'Failed to fetch audio from YouTube.' });
   }
 }
 
@@ -158,7 +158,7 @@ const server = http.createServer(async (req, res) => {
       res.end(method === 'HEAD' ? undefined : buf);
     } catch (err) {
       console.error('[dev-server] youtube thumbnail:', err);
-      sendJson(res, 502, { error: 'Falha ao buscar a thumbnail do YouTube.' });
+      sendJson(res, 502, { error: 'Failed to fetch the YouTube thumbnail.' });
     }
     return;
   }

@@ -23,7 +23,7 @@ function cleanMeta(value, fallback = '') {
 
 function unwrapSong(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new FnfParseError('NOT_FNF', 'Este JSON não parece ser um chart do FNF.');
+    throw new FnfParseError('NOT_FNF', 'This JSON does not look like an FNF chart.');
   }
 
   let song = raw;
@@ -36,15 +36,15 @@ function unwrapSong(raw) {
     if (song.notes && typeof song.notes === 'object' && (song.version || song.generatedBy || song.scrollSpeed)) {
       throw new FnfParseError(
         'UNSUPPORTED_V2',
-        'Este é um chart ChartData v2 (FNF oficial 0.3+), que ainda não é suportado. Use um chart do Psych Engine.'
+        'This is a ChartData v2 chart (official FNF 0.3+), which is not supported yet. Use a Psych Engine chart.'
       );
     }
-    throw new FnfParseError('NOT_FNF', 'JSON não parece ser um chart do FNF: esperado um objeto "song" com "notes" e "bpm".');
+    throw new FnfParseError('NOT_FNF', 'JSON does not look like an FNF chart: expected a "song" object with "notes" and "bpm".');
   }
 
   const bpm = Number(song.bpm);
   if (!Number.isFinite(bpm) || bpm <= 0) {
-    throw new FnfParseError('NO_BPM', 'Chart FNF inválido: "bpm" ausente ou inválido.');
+    throw new FnfParseError('NO_BPM', 'Invalid FNF chart: missing or invalid "bpm".');
   }
   return song;
 }
@@ -116,7 +116,7 @@ export function parseFnfObject(raw, options = {}) {
   }
 
   if (!rawNotes.length) {
-    throw new FnfParseError('NO_NOTES', 'Nenhuma nota foi encontrada no chart do FNF.');
+    throw new FnfParseError('NO_NOTES', 'No notes were found in the FNF chart.');
   }
 
   rawNotes.sort((a, b) => a.start - b.start || a.lane - b.lane || a.end - b.end);
@@ -131,9 +131,9 @@ export function parseFnfObject(raw, options = {}) {
   const firstTime = notes[0].start;
   const lastTime = notes.reduce((max, note) => Math.max(max, note.end), 0);
 
-  const title = cleanMeta(song.song, options.fallbackTitle || 'Sem título');
-  const artist = cleanMeta(song.artist ?? song.songArtist ?? song.songCredit, 'Desconhecido');
-  const creator = cleanMeta(song.creator ?? song.mapper ?? song.chartAuthor, 'Desconhecido');
+  const title = cleanMeta(song.song, options.fallbackTitle || 'Untitled');
+  const artist = cleanMeta(song.artist ?? song.songArtist ?? song.songCredit, 'Unknown');
+  const creator = cleanMeta(song.creator ?? song.mapper ?? song.chartAuthor, 'Unknown');
   const version = cleanMeta(song.difficulty, options.difficulty || 'Normal');
 
   const speedRaw = Number(song.speed);
@@ -188,13 +188,13 @@ export function parseFnfObject(raw, options = {}) {
 /** Parse the text of an FNF chart JSON file. */
 export function parseFnfChart(text, options = {}) {
   if (typeof text !== 'string' || !text.trim()) {
-    throw new FnfParseError('EMPTY_FILE', 'O arquivo JSON do FNF está vazio.');
+    throw new FnfParseError('EMPTY_FILE', 'The FNF JSON file is empty.');
   }
   let raw;
   try {
     raw = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch (err) {
-    throw new FnfParseError('INVALID_JSON', `JSON inválido no chart do FNF${err && err.message ? `: ${err.message}` : '.'}`);
+    throw new FnfParseError('INVALID_JSON', `Invalid JSON in FNF chart${err && err.message ? `: ${err.message}` : '.'}`);
   }
   return parseFnfObject(raw, options);
 }

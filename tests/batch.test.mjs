@@ -91,7 +91,7 @@ test('createFnfZipBatch writes several difficulties, shared audio and a batch RE
     'data/batch-song/batch-song-hard.json'
   ]);
   assert.equal(pkg.audioPath, 'songs/batch-song/Inst.ogg');
-  assert.ok(pkg.readme.includes('Dificuldades: 2'));
+  assert.ok(pkg.readme.includes('Difficulties: 2'));
   assert.ok(pkg.readme.includes('data/batch-song/batch-song.json  →  Normal'));
   assert.ok(pkg.readme.includes('data/batch-song/batch-song-hard.json  →  Hard'));
   assert.ok(pkg.readme.includes('songs/batch-song/Inst.ogg'));

@@ -200,7 +200,7 @@ async function getVisitorData() {
 export async function resolveYouTubeAudio(input) {
   const videoId = parseYouTubeVideoId(input);
   if (!videoId) {
-    throw new YouTubeError('Link do YouTube inválido. Use um endereço youtube.com/watch?v=…, youtu.be/… ou o ID de 11 caracteres.', 400);
+    throw new YouTubeError('Invalid YouTube link. Use a youtube.com/watch?v=… address, youtu.be/… or the 11-character ID.', 400);
   }
 
   const visitorData = await getVisitorData();
@@ -236,7 +236,7 @@ export async function resolveYouTubeAudio(input) {
         signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
       });
     } catch (err) {
-      errors.push(`${client.name}: ${err && err.message ? err.message : 'erro de rede'}`);
+      errors.push(`${client.name}: ${err && err.message ? err.message : 'network error'}`);
       continue;
     }
 
@@ -249,16 +249,16 @@ export async function resolveYouTubeAudio(input) {
     try {
       data = await response.json();
     } catch {
-      errors.push(`${client.name}: resposta não-JSON`);
+      errors.push(`${client.name}: non-JSON response`);
       continue;
     }
 
     const status = data.playabilityStatus || {};
     if (status.status !== 'OK') {
-      const reason = status.reason || status.status || 'indisponível';
+      const reason = status.reason || status.status || 'unavailable';
       errors.push(`${client.name}: ${reason}`);
-      if (/live stream|transmissão ao vivo/i.test(reason) || /live/i.test(String(status.status || ''))) {
-        throw new YouTubeError('Transmissões ao vivo não são suportadas. Use um vídeo gravado.', 422);
+      if (/live stream/i.test(reason) || /live/i.test(String(status.status || ''))) {
+        throw new YouTubeError('Live streams are not supported. Use a recorded video.', 422);
       }
       continue;
     }
@@ -266,7 +266,7 @@ export async function resolveYouTubeAudio(input) {
     const details = data.videoDetails || {};
     const lengthSeconds = Number(details.lengthSeconds) || 0;
     if (details.isLiveContent === true || lengthSeconds <= 0) {
-      throw new YouTubeError('Transmissões ao vivo ou vídeos sem duração fixa não são suportados.', 422);
+      throw new YouTubeError('Live streams or videos without a fixed duration are not supported.', 422);
     }
 
     const allFormats = Array.isArray(data.streamingData && data.streamingData.adaptiveFormats)
@@ -278,7 +278,7 @@ export async function resolveYouTubeAudio(input) {
 
     if (!audioWithUrl.length) {
       const hasCipher = allFormats.some(format => format.signatureCipher || format.cipher);
-      errors.push(`${client.name}: nenhum stream de áudio direto${hasCipher ? ' (streams exigem decifra de assinatura)' : ''}`);
+      errors.push(`${client.name}: no direct audio stream${hasCipher ? ' (streams require signature deciphering)' : ''}`);
       continue;
     }
 
@@ -315,13 +315,13 @@ export async function resolveYouTubeAudio(input) {
       lastDownloadStatus = probe.status;
     }
     if (!chosen) {
-      errors.push(`${client.name}: download do áudio recusado (HTTP ${lastDownloadStatus || 'rede'})`);
+      errors.push(`${client.name}: audio download rejected (HTTP ${lastDownloadStatus || 'network'})`);
       continue;
     }
 
     return {
       videoId,
-      title: String(details.title || 'Vídeo do YouTube').replace(/\s+/g, ' ').trim(),
+      title: String(details.title || 'YouTube video').replace(/\s+/g, ' ').trim(),
       author: String(details.author || '').trim(),
       durationSeconds: lengthSeconds,
       thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
@@ -338,12 +338,12 @@ export async function resolveYouTubeAudio(input) {
   }
 
   const unique = [...new Set(errors)];
-  const unavailable = unique.length > 0 && unique.every(err => /unavailable|indisponível|not available/i.test(err));
+  const unavailable = unique.length > 0 && unique.every(err => /unavailable|not available/i.test(err));
   if (unavailable) {
-    throw new YouTubeError('Vídeo indisponível no YouTube (privado, removido ou bloqueado na sua região). Tente outro vídeo ou envie o MP3.', 422);
+    throw new YouTubeError('Video unavailable on YouTube (private, removed or blocked in your region). Try another video or upload an MP3.', 422);
   }
   throw new YouTubeError(
-    `O YouTube não liberou o áudio deste vídeo agora${unique.length ? ` (${unique.join(' · ')})` : ''}. Tente outro vídeo ou envie o MP3.`,
+    `YouTube did not release audio for this video right now${unique.length ? ` (${unique.join(' · ')})` : ''}. Try another video or upload an MP3.`,
     502
   );
 }
@@ -357,7 +357,7 @@ export async function runYouTubeResolve(payload) {
   } catch (err) {
     if (err instanceof YouTubeError) return { status: err.status || 400, body: { error: err.message } };
     console.error('[Chartools YouTube]', err);
-    return { status: 500, body: { error: 'Falha interna ao consultar o YouTube.' } };
+    return { status: 500, body: { error: 'Internal error while querying YouTube.' } };
   }
 }
 
@@ -370,20 +370,20 @@ export async function handleYouTubeResolve(request) {
   }
   const declared = Number(request.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > MAX_YT_BODY) {
-    return json(413, { error: 'Corpo muito grande.' });
+    return json(413, { error: 'Body too large.' });
   }
   let text;
   try {
     text = await request.text();
   } catch {
-    return json(400, { error: 'Não foi possível ler o corpo da requisição.' });
+    return json(400, { error: 'Could not read the request body.' });
   }
-  if (text.length > MAX_YT_BODY) return json(413, { error: 'Corpo muito grande.' });
+  if (text.length > MAX_YT_BODY) return json(413, { error: 'Body too large.' });
   let payload;
   try {
     payload = JSON.parse(text);
   } catch {
-    return json(400, { error: 'JSON inválido.' });
+    return json(400, { error: 'Invalid JSON.' });
   }
   const out = await runYouTubeResolve(payload);
   return json(out.status, out.body);
@@ -400,7 +400,7 @@ export async function handleYouTubeAudioProxy(request) {
   const url = new URL(request.url);
   const target = url.searchParams.get('u') || '';
   if (!isAllowedAudioUrl(target)) {
-    return json(400, { error: 'URL de áudio inválida (apenas googlevideo.com).' });
+    return json(400, { error: 'Invalid audio URL (googlevideo.com only).' });
   }
 
   // googlevideo throttles plain 200 downloads heavily; an open range (bytes=0-)
@@ -433,8 +433,8 @@ export async function handleYouTubeAudioProxy(request) {
     try { if (response.body && response.body.cancel) await response.body.cancel(); } catch { /* ignore */ }
   }
   if (!upstream || !(upstream.status === 200 || upstream.status === 206)) {
-    if (lastError) return json(502, { error: `Falha ao buscar o áudio no YouTube: ${lastError}` });
-    return json(502, { error: `O YouTube recusou o download do áudio (HTTP ${upstream ? upstream.status : 0}). Tente outro vídeo ou envie o MP3.` });
+    if (lastError) return json(502, { error: `Failed to fetch audio from YouTube: ${lastError}` });
+    return json(502, { error: `YouTube refused the audio download (HTTP ${upstream ? upstream.status : 0}). Try another video or upload an MP3.` });
   }
 
   const outHeaders = new Headers();
@@ -465,7 +465,7 @@ export async function handleYouTubeThumbnail(request) {
   }
   const id = new URL(request.url).searchParams.get('id') || '';
   if (!isValidVideoId(id)) {
-    return json(400, { error: 'ID de vídeo inválido para a thumbnail.' });
+    return json(400, { error: 'Invalid video ID for the thumbnail.' });
   }
 
   for (const name of THUMBNAIL_NAMES) {
@@ -500,5 +500,5 @@ export async function handleYouTubeThumbnail(request) {
     };
     return new Response(request.method === 'HEAD' ? null : bytes, { status: 200, headers });
   }
-  return json(404, { error: 'Thumbnail não encontrada para este vídeo.' });
+  return json(404, { error: 'Thumbnail not found for this video.' });
 }

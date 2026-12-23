@@ -46,10 +46,10 @@ function parseMode(raw) {
  */
 export function parseQua(text, yamlLib = globalThis.jsyaml) {
   if (typeof text !== 'string' || !text.trim()) {
-    throw new QuaverParseError('EMPTY_FILE', 'O arquivo .qua está vazio.');
+    throw new QuaverParseError('EMPTY_FILE', 'The .qua file is empty.');
   }
   if (!yamlLib || typeof yamlLib.load !== 'function') {
-    throw new QuaverParseError('NO_YAML', 'O leitor YAML (js-yaml) não foi carregado.');
+    throw new QuaverParseError('NO_YAML', 'The YAML loader (js-yaml) was not loaded.');
   }
 
   let data;
@@ -58,11 +58,11 @@ export function parseQua(text, yamlLib = globalThis.jsyaml) {
   } catch (err) {
     throw new QuaverParseError(
       'INVALID_YAML',
-      `YAML inválido no .qua${err && (err.reason || err.message) ? `: ${err.reason || err.message}` : '.'}`
+      `Invalid YAML in .qua${err && (err.reason || err.message) ? `: ${err.reason || err.message}` : '.'}`
     );
   }
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new QuaverParseError('NOT_QUA', 'Este arquivo não parece ser um chart .qua do Quaver.');
+    throw new QuaverParseError('NOT_QUA', 'This file does not look like a Quaver .qua chart.');
   }
 
   const rawObjects = Array.isArray(data.HitObjects) ? data.HitObjects : [];
@@ -96,7 +96,7 @@ export function parseQua(text, yamlLib = globalThis.jsyaml) {
   }
 
   if (!notes.length) {
-    throw new QuaverParseError('NO_NOTES', 'Nenhuma nota foi encontrada em HitObjects no .qua.');
+    throw new QuaverParseError('NO_NOTES', 'No notes were found in HitObjects in the .qua.');
   }
   notes.sort((a, b) => a.start - b.start || a.lane - b.lane || a.end - b.end);
 
@@ -153,11 +153,11 @@ export function parseQua(text, yamlLib = globalThis.jsyaml) {
   const mapSetIdRaw = Number(data.MapSetId);
 
   return {
-    title: clean(data.Title) || 'Sem título',
+    title: clean(data.Title) || 'Untitled',
     titleUnicode: clean(data.Title),
-    artist: clean(data.Artist) || 'Artista desconhecido',
+    artist: clean(data.Artist) || 'Unknown artist',
     artistUnicode: clean(data.Artist),
-    creator: clean(data.Creator) || 'Desconhecido',
+    creator: clean(data.Creator) || 'Unknown',
     version: clean(data.DifficultyName) || 'Normal',
     source: clean(data.Source),
     tags: clean(data.Tags),
